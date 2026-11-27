@@ -122,10 +122,13 @@ function sliceList(p) {
   // axial: superior -> inferior; sagittal: patient right -> left; coronal: anterior -> posterior
   return [...out].sort((a, b) => p === 'ax' ? b - a : a - b);
 }
-function spacingMm(p) {
+// distance between neighbouring slices of a plane in mm (axial: slice gap; sagittal/coronal: pixel size)
+function nativeMm(p) {
   const gap = Math.abs(meta.sliceGap) || 1;
-  return (atlas.step[p] || 1) * (p === 'ax' ? gap : p === 'sag' ? meta.ps[1] : meta.ps[0]);
+  return p === 'ax' ? gap : p === 'sag' ? meta.ps[1] : meta.ps[0];
 }
+function spacingMm(p) { return (atlas.step[p] || 1) * nativeMm(p); }
+const fmtMm = v => (Math.round(v * 10) / 10).toString();
 // same geometry as the viewer's planeGeom, but for an arbitrary VOI
 function geomVoi(p, v) {
   const {n, rows, cols, ps} = meta, gap = Math.abs(meta.sliceGap) || 1;
@@ -167,11 +170,11 @@ function atlasRender() {
   <h4>Area and slices</h4>
   <p class="hint">Each plane has its own box. Choose the plane to edit, then drag inside a box to move it or drag its edges to resize it, on any of the three views.
   Shading shows the full extent of the selected structures. Sagittal and coronal boxes are limited in height so the image fills a landscape A4 page; widen the box to allow more height.</p>
-  <table style="margin-top:6px"><tr><th>Edit</th><th>Plane</th><th>Every Nth slice</th><th>Spacing</th><th>Pages per scan</th><th></th></tr>
+  <table style="margin-top:6px"><tr><th>Edit</th><th>Plane</th><th title="Distance between the pages. It is rounded to a whole number of slices.">Page spacing (mm)</th><th>Slices</th><th>Pages per scan</th><th></th></tr>
   ${APLANES.map(p => `<tr>
     <td><input type="radio" name="voiEdit" value="${p}" ${A.edit === p ? 'checked' : ''}></td><td>${PNAME[p]}</td>
-    <td><input type="number" class="aStep" data-p="${p}" min="1" max="50" value="${A.step[p]}"></td>
-    <td id="aSp_${p}">${spacingMm(p).toFixed(1)} mm</td><td id="aPg_${p}">${sliceList(p).length}</td><td id="aNs_${p}" style="color:#ffd400"></td></tr>`).join('')}
+    <td><input type="number" class="aStep" data-p="${p}" min="${nativeMm(p).toFixed(3)}" max="${(50 * nativeMm(p)).toFixed(1)}" step="${nativeMm(p).toFixed(3)}" value="${fmtMm(spacingMm(p))}"> <small>mm</small></td>
+    <td id="aSp_${p}" title="Every Nth slice"></td><td id="aPg_${p}">${sliceList(p).length}</td><td id="aNs_${p}" style="color:#ffd400"></td></tr>`).join('')}
   </table>
   <button id="aVoiReset">Reset this box to the current crop</button> <button id="aVoiCopy">Copy this box to all planes</button>
   <div style="margin-top:4px">Fit box to a structure: <select id="aVoiRoi"><option value="">Choose structure…</option>${rois.filter(r => r.ks.length).map(r => `<option value="${r.number}" ${A.voiRoi == r.number ? 'selected' : ''}>${esc(r.name)}</option>`).join('')}</select>
@@ -236,7 +239,12 @@ function atlasRender() {
   $('aCreator').oninput = e => A.creator = e.target.value;
   q('input[name=voiEdit]').forEach(x => x.onchange = e => { A.edit = e.target.value; refreshThumbImgs(); });
   q('.aPlaneAll').forEach(x => x.onchange = e => { A.scans.forEach(s => s.planes[e.target.dataset.p] = e.target.checked); atlasRender(); });
-  q('.aStep').forEach(x => x.oninput = e => { A.step[e.target.dataset.p] = Math.max(1, +e.target.value | 0); atlasCounts(); });
+  // spacing is typed in mm and stored as "every Nth slice" (nearest whole number of slices)
+  q('.aStep').forEach(x => {
+    const p = x.dataset.p;
+    x.oninput = e => { const mm = +e.target.value; if (!(mm > 0)) return; A.step[p] = Math.max(1, Math.min(50, Math.round(mm / nativeMm(p)))); atlasCounts(); };
+    x.onchange = e => { e.target.value = fmtMm(spacingMm(p)); };      // show the spacing actually used
+  });
   $('aVoiReset').onclick = () => { A.voi[A.edit] = fitAspect(A.edit, {...(crop || fullCrop())}); refreshThumbImgs(); atlasCounts(); };
   $('aVoiRoi').onchange = e => A.voiRoi = e.target.value;
   $('aVoiMargin').oninput = e => A.voiMargin = +e.target.value;
@@ -297,9 +305,10 @@ function legendMsg() {
   el.textContent = missing ? `Please fill in descriptions: ${missing} of ${inc.length} included structures have none yet (highlighted).` : 'All included structures have a description.';
   el.style.color = missing ? 'var(--warn)' : 'var(--ok)';
 }
+const A_step = p => { const n = atlas.step[p] || 1; return n === 1 ? 'every slice' : `every ${n}${n % 10 === 1 && n !== 11 ? 'st' : n % 10 === 2 && n !== 12 ? 'nd' : n % 10 === 3 && n !== 13 ? 'rd' : 'th'} slice`; };
 function atlasCounts() {
   APLANES.forEach(p => {
-    $('aSp_' + p).textContent = spacingMm(p).toFixed(1) + ' mm'; $('aPg_' + p).textContent = sliceList(p).length;
+    $('aSp_' + p).textContent = A_step(p); $('aPg_' + p).textContent = sliceList(p).length;
     const k = noteSlices(p).length; $('aNs_' + p).textContent = k ? `incl. ${k} annotated slice${k > 1 ? 's' : ''}` : '';
   });
   drawThumbs(); atlasSummary();
