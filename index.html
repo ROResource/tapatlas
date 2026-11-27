@@ -58,7 +58,8 @@ kbd{font:600 11px var(--font);background:var(--surface-3);border:1px solid var(-
 
 /* ---------- header ---------- */
 header.top{height:var(--head-h);display:flex;align-items:center;gap:var(--s6);padding:0 var(--s5);border-bottom:1px solid var(--border);background:var(--surface)}
-.brand{display:flex;align-items:center;gap:var(--s3);min-width:0;flex:0 1 auto;overflow:hidden}
+.brand{display:flex;align-items:center;gap:var(--s3);min-width:0;flex:0 1 auto}
+.brand>div{overflow:hidden}
 .brand .mark{flex:none} .tabs,ol.steps,.top-actions{flex:none}
 .brand .mark{font-weight:700;font-size:var(--t-lg);letter-spacing:-.01em;color:var(--accent-ink);background:var(--accent);padding:3px 10px;border-radius:5px}
 .brand .bt{font-weight:600;font-size:var(--t-md);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -329,6 +330,7 @@ fieldset.sec label{margin-right:var(--s3)}
 @media (max-width:1660px){ .brand .bt{display:none} }
 @media (max-width:1320px){ .brand .bs{display:none} .sbar .keys{display:none} }
 @media (max-width:1180px){ .brand .bt{display:none} ol.steps li{font-size:0;padding:4px} ol.steps li::before{font-size:11px} :root{--side-w:330px} #patChip{display:none !important} }
+@media (max-width:640px){ main{height:auto;min-height:calc(100vh - 100px)} #welcome,#guide{height:auto} header.top{height:auto;flex-wrap:wrap;gap:var(--s2) var(--s3);padding:var(--s2) var(--s3)} .brand .mark{font-size:var(--t-md)} .tabs{order:3;width:100%;margin-left:0} .tabs button{flex:1} .top-actions{margin-left:auto;gap:0} .top-actions button{padding:5px 8px} .chip{max-width:110px} #guide{padding:var(--s5) var(--s4) 60px} #welcome{padding:var(--s6) var(--s4)} .gs{gap:var(--s3)} .gtoc{top:calc(-1 * var(--s5))} }
 @media (max-width:760px){ body{overflow:auto} #work{flex-direction:column;height:auto} #side{width:auto;border-left:0;border-top:1px solid var(--border)} #viewport{min-height:60vh} .cards,.how{grid-template-columns:1fr} ol.steps{display:none} }
 </style>
 </head>
