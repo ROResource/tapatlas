@@ -58,9 +58,10 @@ kbd{font:600 11px var(--font);background:var(--surface-3);border:1px solid var(-
 
 /* ---------- header ---------- */
 header.top{height:var(--head-h);display:flex;align-items:center;gap:var(--s6);padding:0 var(--s5);border-bottom:1px solid var(--border);background:var(--surface)}
-.brand{display:flex;align-items:center;gap:var(--s3);min-width:0}
+.brand{display:flex;align-items:center;gap:var(--s3);min-width:0;flex:0 1 auto;overflow:hidden}
+.brand .mark{flex:none} .tabs,ol.steps,.top-actions{flex:none}
 .brand .mark{font-weight:700;font-size:var(--t-lg);letter-spacing:-.01em;color:var(--accent-ink);background:var(--accent);padding:3px 10px;border-radius:5px}
-.brand .bt{font-weight:600;font-size:var(--t-md);white-space:nowrap}
+.brand .bt{font-weight:600;font-size:var(--t-md);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .brand .bs{font-size:var(--t-xs);color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .brand>div{min-width:0}
 ol.steps{display:flex;gap:var(--s1);list-style:none;margin:0 0 0 auto;padding:0;counter-reset:st}
@@ -141,11 +142,13 @@ main.showGuide #guide{display:block} main.showGuide #welcome,main.showGuide #wor
 .gn{flex:none;width:34px;height:34px;border-radius:50%;background:var(--accent);color:var(--accent-ink);font-weight:700;display:grid;place-items:center;margin-top:2px}
 .gs h2{margin:0 0 var(--s3);font-size:var(--t-lg);font-weight:600}
 .gs p,.gs li{color:#cfd2d7;max-width:700px} .gs li{margin-bottom:var(--s2)}
+.gs ol.plain>li{margin-bottom:var(--s3)}
 .gs ul,.gs ol{padding-left:20px;margin:var(--s2) 0 var(--s3)}
 .gs b{color:var(--text)} .gs .alt{color:var(--muted);font-size:var(--t-sm)}
 .gs .pill{background:var(--accent);color:var(--accent-ink);padding:1px 8px;border-radius:5px;white-space:nowrap}
 .gs figure{margin:var(--s4) 0 var(--s3);background:var(--surface);border:1px solid var(--border);border-radius:var(--r);overflow:hidden}
 .gs figure img{display:block;width:100%;height:auto;background:#000}
+.gs figure.narrow{max-width:420px}
 .gs figcaption{padding:var(--s2) var(--s4);font-size:var(--t-xs);color:var(--muted);border-top:1px solid var(--border)}
 @media (max-width:760px){ .gs{gap:var(--s3)} .gn{width:28px;height:28px} }
 .pop{position:relative}
@@ -322,7 +325,8 @@ fieldset.sec label{margin-right:var(--s3)}
 #log{flex:1;margin:0;padding:var(--s3) var(--s4);overflow:auto;font:12px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;color:#8fbf9f;white-space:pre-wrap}
 
 @media (max-width:1400px){ .vbar .lbl{display:none} }
-@media (max-width:1560px){ .brand .bs{display:none} }
+@media (max-width:1800px){ .brand .bs{display:none} }
+@media (max-width:1660px){ .brand .bt{display:none} }
 @media (max-width:1320px){ .brand .bs{display:none} .sbar .keys{display:none} }
 @media (max-width:1180px){ .brand .bt{display:none} ol.steps li{font-size:0;padding:4px} ol.steps li::before{font-size:11px} :root{--side-w:330px} #patChip{display:none !important} }
 @media (max-width:760px){ body{overflow:auto} #work{flex-direction:column;height:auto} #side{width:auto;border-left:0;border-top:1px solid var(--border)} #viewport{min-height:60vh} .cards,.how{grid-template-columns:1fr} ol.steps{display:none} }
@@ -408,6 +412,7 @@ fieldset.sec label{margin-right:var(--s3)}
         <h2>Import the patient</h2>
         <p>On the start page choose <b>Import patient folder</b> and select the folder. The first visit downloads the DICOM engine (about 15 MB), so the buttons light up after a few seconds. Keep <b>Anonymise on import</b> ticked unless you need the real identifiers: names, IDs and dates are removed as the files are read.</p>
         <p>A summary of what was found appears. Check it looks right, then press <b>Load selected</b>.</p>
+        <figure><img src="guide/g2-import.png" alt="The patient folder summary listing the CT series, structure set, dose and registrations found" loading="lazy"><figcaption>The import summary: what was found and how it will be used. Choose the primary CT, any extra scans, the structure set and the dose.</figcaption></figure>
         <p class="alt">Prefer to pick files one by one? Use <b>Load files separately</b>: CT and structure set first, then up to four extra scans, each with its registration file.</p>
       </div></article>
 
@@ -425,6 +430,7 @@ fieldset.sec label{margin-right:var(--s3)}
           <li>Switch between scans with the scan buttons next to the plane buttons, or <kbd>T</kbd>. <b>Window</b> changes the contrast for the scan you are looking at.</li>
           <li><b>Crop</b> limits the field of view for the viewer and the atlas (body outline, around the structures, or draw a box). <b>Smooth outlines</b> joins structure outlines between slices on sagittal and coronal.</li>
         </ul>
+        <figure><img src="guide/g4-viewer.png" alt="The viewer showing an axial pelvis CT with dose isolines, the toolbar above and the side panel on the right" loading="lazy"><figcaption>The viewer: plane and scan buttons, Add note, window and crop along the top, slice bar below, and the side panel on the right.</figcaption></figure>
       </div></article>
 
       <article class="gs" id="g5"><span class="gn">5</span><div>
@@ -435,6 +441,7 @@ fieldset.sec label{margin-right:var(--s3)}
           <li><b>Scans</b>: give each scan a clear name (for example "T2 MR"). Use <b>Add or change scans</b> to bring in more.</li>
           <li><b>Dose</b>: choose isolines or colourwash and the levels to show. Dose appears in the atlas as it is set here.</li>
         </ul>
+        <figure class="narrow"><img src="guide/g5-panel.png" alt="The side panel with the Scans, Dose and Structures sections open" loading="lazy"><figcaption>The side panel: Scans, Dose (here as isolines) and the list of Structures with colours and line widths.</figcaption></figure>
       </div></article>
 
       <article class="gs" id="g6"><span class="gn">6</span><div>
@@ -446,25 +453,32 @@ fieldset.sec label{margin-right:var(--s3)}
           <li><b>Click where the text should sit.</b> Type your note straight into the box.</li>
           <li>Hover or click the note to change it: tick the planes it should also appear on (it follows the same point), or click its marker to switch between a dot, arrow, circle/ellipse or a free drawing.</li>
         </ol>
+        <figure><img src="guide/g6-place.png" alt="The viewer toolbar and image while placing a note, with the yellow step 2 prompt" loading="lazy"><figcaption>While you place a note, the button changes to Cancel note and a yellow bar tells you which click comes next.</figcaption></figure>
         <p>The <b>Notes</b> button next to Add note lists every note; click one to jump to it. Notes are printed at the same size on every page, whatever the crop, and you can pick Small, Medium or Large when you create the atlas. Press <kbd>Esc</kbd> to cancel while placing a note.</p>
+        <figure><img src="guide/g6-note.png" alt="An axial CT with a note box and arrow pointing at a structure edge, and the Notes button showing one note" loading="lazy"><figcaption>A finished note with an arrow marker. The Notes button shows how many notes there are and how many are on this slice.</figcaption></figure>
       </div></article>
 
       <article class="gs" id="g7"><span class="gn">7</span><div>
         <h2>Create the atlas</h2>
-        <p>Press <b>Create atlas</b> at the bottom of the side panel. Work down the dialog:</p>
-        <ul>
-          <li><b>Title</b> and your name for the front page.</li>
-          <li><b>Field of view</b>: drag the box on the three thumbnails to set what each plane shows. Slices outside the box are left out.</li>
-          <li><b>Spacing</b>: how many mm between pages in each plane. 3 mm is a good start; smaller means more pages and a bigger file. Slices with notes are always included.</li>
-          <li><b>Scans, structures, dose, notes</b>: tick what goes in. A legend page with a description for each structure is optional.</li>
-          <li><b>Output</b>: image resolution (1200 px is a good default) and optional higher JPEG quality.</li>
-        </ul>
-        <p>The estimated page count and file size update as you change things. Then press <b>Build PDF</b> or <b>Build PowerPoint</b>. You can cancel a build at any time.</p>
+        <p>Press <b>Create atlas</b> at the bottom of the side panel. The dialog is numbered; work down it:</p>
+        <ol class="plain">
+          <li><b>Title</b>: the atlas title and, optionally, your name for the front page.</li>
+          <li><b>Area and slices</b>: pick a plane, then drag its box on any of the three thumbnails to set what is shown. Use <b>Fit box to a structure</b> to frame a target quickly. For each plane, <b>Every Nth slice</b> sets the page spacing (the mm value is shown next to it). Around 3 to 5 mm is a good start; smaller means more pages and a bigger file. Slices with notes are always included.</li>
+          <li><b>Scans</b>: tick the scans to include, rename them, set their window, choose which planes each appears in, and whether dose is drawn. You can also add the CT in another window or a separate CT with dose.</li>
+          <li><b>Structures</b>: tick the structures that go in. <b>Match viewer</b> copies what you have showing now.</li>
+          <li><b>Notes</b>: include them or not, and choose Small, Medium or Large text.</li>
+          <li><b>Legend</b>: optionally add a page that describes each structure.</li>
+          <li><b>Output</b>: image resolution (1200 px is a good default) and an optional higher JPEG quality.</li>
+        </ol>
+        <figure><img src="guide/g7-atlas.png" alt="The Create atlas dialog showing Title and Area and slices with three thumbnails" loading="lazy"><figcaption>The top of the dialog: title, then the area and spacing for each plane.</figcaption></figure>
+        <figure><img src="guide/g7-atlas-b.png" alt="The lower part of the Create atlas dialog with Structures, Notes, Legend, Output and the Build buttons" loading="lazy"><figcaption>The lower part: structures, notes, legend and output, with the Build PDF and Build PowerPoint buttons at the bottom.</figcaption></figure>
+        <p>The estimated page count and file size at the bottom update as you change things. Then press <b>Build PDF</b> or <b>Build PowerPoint</b>. You can cancel a build at any time.</p>
       </div></article>
 
       <article class="gs" id="g8"><span class="gn">8</span><div>
         <h2>Use the finished atlas</h2>
         <p>Every page has buttons at the top to switch scan or plane while staying at the same level, a <b>Contents</b> page, <b>Prev / Next slice</b> and <b>Prev / Next note</b>. In the PDF, structure keys and legends are on the page. In PowerPoint, notes are editable text boxes and the slide notes carry the note text.</p>
+        <figure><img src="guide/g8-page.png" alt="A page of the finished PDF atlas with an axial CT, structure outlines, a note, a structure key and navigation buttons" loading="lazy"><figcaption>A finished atlas page: scan and plane buttons at the top, the structure key and Contents / Prev / Next buttons at the bottom.</figcaption></figure>
         <p>Use <b>Save session</b> in the top bar to keep your notes, names, colours and atlas settings in a small file (no images). Load the same patient again and use <b>Open session</b> to carry on.</p>
       </div></article>
 
