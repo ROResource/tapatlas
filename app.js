@@ -664,20 +664,23 @@ def plane_shape(view):
     n, rows, cols = P['vol'].shape
     return {'ax': (rows, cols), 'sag': (n, rows), 'cor': (n, cols)}[view]
 
-def sec_plane(sid, view, i):
+def sec_plane(sid, view, i, u=1):
     """Resample a secondary onto a primary plane (trilinear, NaN outside).
-    ax: (rows, cols) at slice i; sag: (n, rows) at column i; cor: (n, cols) at row i.
-    Sag/cor are returned superior-at-top (slice order flipped)."""
+    ax: (rows, cols) at slice i; sag: (n*u, rows) at column i; cor: (n*u, cols) at row i.
+    Sag/cor are returned superior-at-top (slice order flipped). u > 1 samples u rows per primary slice
+    (head-foot), so a registered scan with thinner slices than the CT keeps its own resolution."""
     S = SEC[sid]; cache = S['cache']
-    i = int(i); key = (view, i)
+    i = int(i); u = 1 if view == 'ax' else max(1, int(u)); key = (view, i, u)
     if key in cache:
         return cache[key]
     h, w = plane_shape(view)
+    h = h * u
     gk = (view, h, w)
     if gk not in _grid:
         yy, xx = np.mgrid[0:h, 0:w]
         _grid[gk] = (yy.ravel().astype(np.float64), xx.ravel().astype(np.float64))
     yy, xx = _grid[gk]
+    kk = (P['vol'].shape[0] - 1) - ((yy + 0.5) / u - 0.5)     # continuous primary slice of each row
     one = np.ones_like(xx)
     n = P['vol'].shape[0]
     Ap = P['A'].copy()
@@ -685,9 +688,9 @@ def sec_plane(sid, view, i):
         Ap[:3, 3] = np.array(P['slices'][i].ImagePositionPatient, float)
         pts = np.stack([xx, yy, 0 * one, one])
     elif view == 'sag':
-        pts = np.stack([i * one, xx, (n - 1) - yy, one])
+        pts = np.stack([i * one, xx, kk, one])
     else:
-        pts = np.stack([xx, i * one, (n - 1) - yy, one])
+        pts = np.stack([xx, i * one, kk, one])
     pat = S['T'] @ Ap @ pts                        # primary voxel -> secondary patient mm
     c, r = (S['Ainv'] @ pat)[:2]
     # slice index from each slice's actual position (handles uneven spacing / missing slices)
@@ -697,12 +700,13 @@ def sec_plane(sid, view, i):
         k = (z - S['pos'][0]) / S['gap']
     else:
         k = np.interp(z, S['pos'], np.arange(nk, dtype=np.float64), left=-1.0, right=nk + 1.0)
-    c0, r0, k0 = np.floor(c).astype(int), np.floor(r).astype(int), np.floor(k).astype(int)
+    # inside = within the scan's voxels (each voxel covers +-half a pixel/slice around its centre);
+    # the outer half-voxel takes the edge value rather than showing as "outside"
+    ok = (c >= -0.5) & (c <= nc - 0.5) & (r >= -0.5) & (r <= nr - 0.5) & (k >= -0.5) & (k <= nk - 0.5)
+    c, r, k = np.clip(c, 0, nc - 1), np.clip(r, 0, nr - 1), np.clip(k, 0, nk - 1)
+    c0, r0, k0 = (np.minimum(np.floor(c).astype(int), max(nc - 2, 0)), np.minimum(np.floor(r).astype(int), max(nr - 2, 0)),
+                  np.minimum(np.floor(k).astype(int), max(nk - 2, 0)))
     fc, fr, fk = c - c0, r - r0, k - k0
-    if nk == 1:
-        k0[:] = 0; fk[:] = 0
-    ok = (c0 >= 0) & (c0 < nc - 1) & (r0 >= 0) & (r0 < nr - 1) & (k0 >= 0) & (k0 < max(nk - 1, 1))
-    c0, r0, k0 = np.clip(c0, 0, nc - 2), np.clip(r0, 0, nr - 2), np.clip(k0, 0, max(nk - 2, 0))
     k1 = np.minimum(k0 + 1, nk - 1)
     def g(kk, rr_, cc_): return vol[kk, rr_, cc_].astype(np.float32)
     val = ((g(k0, r0, c0) * (1 - fc) + g(k0, r0, c0 + 1) * fc) * (1 - fr) +
@@ -723,15 +727,62 @@ def pri_plane(view, i):
         return v[::-1, :, i]
     return v[::-1, i, :]
 
-def plane_rgba(view, i, ww, wl, which):
-    a = pri_plane(view, i) if which == 'pri' else sec_plane(which, view, i)
+# ---- cubic (Catmull-Rom) resampling: smoother enlargement than the browser's bilinear stretch ----
+def _cubic_w(f):
+    f2 = f * f; f3 = f2 * f
+    return (-0.5 * f3 + f2 - 0.5 * f, 1.5 * f3 - 2.5 * f2 + 1.0, -1.5 * f3 + 2.0 * f2 + 0.5 * f, 0.5 * f3 - 0.5 * f2)
+
+def _resample_axis(a, t, axis):
+    """Values of 2D array a at fractional pixel-centre positions t along axis (cubic, edges clamped).
+    NaN (outside a registered scan) spreads by up to two pixels, which keeps the coverage edge honest."""
+    n = a.shape[axis]
+    i0 = np.floor(t).astype(np.int64); f = (t - i0).astype(np.float32)
+    out = None; near = []
+    for k, w in zip((-1, 0, 1, 2), _cubic_w(f)):
+        v = np.take(a, np.clip(i0 + k, 0, n - 1), axis=axis)
+        if k in (0, 1): near.append(v)
+        v = v * (w[:, None] if axis == 0 else w[None, :])
+        out = v if out is None else out + v
+    # clamp to the two nearest samples: no dark/bright ringing halo at sharp bone or air edges
+    return np.minimum(np.maximum(out, np.minimum(near[0], near[1])), np.maximum(near[0], near[1]))
+
+def plane_float(view, i, which, u=1):
+    """Plane image as float32. Sag/cor with u > 1: u rows per primary slice (CT: cubic between slices;
+    registered scans: sampled at those positions)."""
+    u = 1 if view == 'ax' else max(1, int(u))
+    if which != 'pri':
+        return sec_plane(which, view, i, u)
+    a = np.asarray(pri_plane(view, i), np.float32)
+    if u > 1:
+        t = (np.arange(a.shape[0] * u) + 0.5) / u - 0.5
+        a = _resample_axis(a, t, 0)
+    return a
+
+def _rgba(a, ww, wl, tint):
     lo = wl - ww / 2
-    g = np.clip((np.nan_to_num(np.asarray(a, np.float32), nan=-1e9) - lo) / max(ww, 1e-6) * 255, 0, 255).astype(np.uint8)
+    g = np.clip((np.nan_to_num(a, nan=-1e9) - lo) / max(ww, 1e-6) * 255, 0, 255).astype(np.uint8)
     rgba = np.empty(g.shape + (4,), np.uint8)
     rgba[..., 0] = g; rgba[..., 1] = g; rgba[..., 2] = g; rgba[..., 3] = 255
-    if which != 'pri':   # tint area outside the secondary dark blue so coverage is visible
+    if tint:             # tint area outside the secondary dark blue so coverage is visible
         m = np.isnan(a); rgba[m, 0] = 0; rgba[m, 1] = 0; rgba[m, 2] = 40
     return np.frombuffer(rgba.tobytes(), np.uint8)
+
+def plane_rgba(view, i, ww, wl, which, u=1):
+    """Viewer image of a whole plane (u rows per slice for sag/cor)."""
+    return _rgba(plane_float(view, i, which, u), ww, wl, which != 'pri')
+
+def plane_rgba_out(view, i, ww, wl, which, u, x0, y0, cw, ch, W, H):
+    """Atlas image: the crop (x0, y0, cw, ch, in plane pixels, pixel-edge based) resampled straight to
+    W x H output pixels with cubic interpolation, so the page image is not a bilinear stretch."""
+    a = plane_float(view, i, which, u)
+    uy = a.shape[0] / plane_shape(view)[0]
+    tx = x0 + (np.arange(W) + 0.5) * cw / W - 0.5            # output pixel centres -> source pixel centres
+    ty = (y0 + (np.arange(H) + 0.5) * ch / H) * uy - 0.5
+    c0 = max(0, int(np.floor(tx.min())) - 2); c1 = min(a.shape[1], int(np.ceil(tx.max())) + 3)
+    r0 = max(0, int(np.floor(ty.min())) - 2); r1 = min(a.shape[0], int(np.ceil(ty.max())) + 3)
+    b = _resample_axis(a[r0:r1, c0:c1], tx - c0, 1)
+    b = _resample_axis(b, ty - r0, 0)
+    return _rgba(b, ww, wl, which != 'pri')
 
 # ---------------- dose (RTDOSE) ----------------
 # The dose grid is held like a secondary scan (key 'dose') so it is resampled onto the primary planes with
@@ -937,7 +988,6 @@ let py, meta = null, rois = [];
 let pos = {k: 0, r: 0, c: 0};          // cursor in primary voxel indices (slice, row, col)
 let crop = null;                        // {c0,c1,r0,r1,k0,k1} inclusive, primary voxel indices
 let lineWidth = 1.5, current = 'pri';
-const off = document.createElement('canvas');   // native-resolution plane image (atlas rendering)
 const viewImg = {cv: document.createElement('canvas'), key: ''};   // viewer's plane image cache
 let imgGen = 0;                         // bumped when scans/registrations change
 const SLOT_IDS = ['s1', 's2', 's3', 's4'];
@@ -1760,18 +1810,25 @@ function smoothOutline(r, p, idx, g) {
   return {mp, yoff: 0};
 }
 
+// Sagittal/coronal planes are built with this many image rows per axial slice (about square pixels,
+// at most 4), filled by cubic interpolation for the CT and by direct sampling for registered scans.
+function planeUp(p) {
+  if (p === 'ax' || !meta) return 1;
+  return Math.max(1, Math.min(4, Math.round((Math.abs(meta.sliceGap) || 1) / Math.min(meta.ps[0], meta.ps[1]))));
+}
 function draw(overlay) {
   if (!meta) return;
   const p = radio('plane'), g = planeGeom(p);
   const which = secs[current] && secs[current].loaded ? current : 'pri';
   const {ww, wl} = winOf(which);
   $('smoothWrap').style.display = p === 'ax' ? 'none' : '';
-  const ikey = `${imgGen}|${p}|${g.idx}|${ww}|${wl}|${which}|${g.w}x${g.h}`;
+  const u = planeUp(p);                 // sag/cor: rows per slice, so the head-foot stretch is cubic, not bilinear
+  const ikey = `${imgGen}|${p}|${g.idx}|${ww}|${wl}|${which}|${g.w}x${g.h}|${u}`;
   if (viewImg.key !== ikey) {          // only ask Python for a new plane when something changed
-    const proxy = py.globals.get('plane_rgba')(p, g.idx, ww, wl, which);
+    const proxy = py.globals.get('plane_rgba')(p, g.idx, ww, wl, which, u);
     const buf = proxy.toJs(); proxy.destroy();
-    viewImg.cv.width = g.w; viewImg.cv.height = g.h;
-    viewImg.cv.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray(buf.buffer, buf.byteOffset, buf.length), g.w, g.h), 0, 0);
+    viewImg.cv.width = g.w; viewImg.cv.height = g.h * u;
+    viewImg.cv.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray(buf.buffer, buf.byteOffset, buf.length), g.w, g.h * u), 0, 0);
     viewImg.key = ikey;
   }
 
@@ -1783,8 +1840,8 @@ function draw(overlay) {
   cv.style.width = cssW + 'px'; cv.style.height = cssH + 'px';
   cv.width = cssW * dpr; cv.height = cssH * dpr;
   const ctx = cv.getContext('2d');
-  ctx.imageSmoothingEnabled = true;
-  ctx.drawImage(viewImg.cv, g.x0, g.y0, g.cw, g.ch, 0, 0, cv.width, cv.height);
+  ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
+  ctx.drawImage(viewImg.cv, g.x0, g.y0 * u, g.cw, g.ch * u, 0, 0, cv.width, cv.height);
   const sx = cv.width / g.cw, sy = cv.height / g.ch;
   if (typeof drawDose === 'function') drawDose(ctx, p, g.idx, g, sx, sy, dpr);
   const X = x => (x - g.x0 + .5) * sx, Y = y => (y - g.y0 + .5) * sy;   // pixel-centre coords -> canvas

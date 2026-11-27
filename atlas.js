@@ -24,7 +24,7 @@ function atlasSync() {
       step: {ax: Math.max(1, Math.round(3 / gap)), sag: Math.max(1, Math.round(3 / meta.ps[1])), cor: Math.max(1, Math.round(3 / meta.ps[0]))},
       scans: [], roiOn: {}, notesOn: true,
       legend: {on: false, onlyDescribed: false, desc: {}},
-      quality: 1200,
+      quality: 1200, noteSize: 'm', jpegQ: 0.9,
     };
   }
   // scans: primary, extra CT windows, then loaded secondaries (keep existing settings)
@@ -205,6 +205,8 @@ function atlasRender() {
 
   <h4>Notes</h4>
   <label><input type="checkbox" id="aNotes" ${A.notesOn ? 'checked' : ''}> Include notes (${notes.length} in total)</label>
+  <div class="frow"><span class="fl">Note text size</span><select id="aNoteSize">${Object.entries(NOTE_SIZES).map(([k, o]) => `<option value="${k}" ${(A.noteSize || 'm') === k ? 'selected' : ''}>${o.label}</option>`).join('')}</select></div>
+  <p class="hint">Notes are drawn at this printed size on every page, whatever the crop or zoom of the plane they sit on.</p>
 
   <h4>Legend</h4>
   <label><input type="checkbox" id="aLeg" ${A.legend.on ? 'checked' : ''}> Add a legend page describing the structures</label>
@@ -217,7 +219,8 @@ function atlasRender() {
 
   <h4>Output</h4>
   <div class="frow"><span class="fl">Image resolution</span><select id="aQ">${[800, 1000, 1200, 1600, 2200].map(q => `<option ${A.quality === q ? 'selected' : ''}>${q}</option>`).join('')}</select> <small>px wide</small></div>
-  <p class="hint">The CT itself is only ~300–500 px across the crop, so above ~1200 px only the contour lines and note text get sharper.</p>
+  <p class="hint">Images are enlarged with cubic interpolation; above ~1200 px mainly the contour lines and note text get sharper.</p>
+  <div class="frow"><span class="fl">JPEG quality</span><select id="aJq"><option value="0.9" ${(A.jpegQ || 0.9) < 0.92 ? 'selected' : ''}>Standard (0.90)</option><option value="0.95" ${(A.jpegQ || 0.9) >= 0.92 ? 'selected' : ''}>High (0.95, about 1.5× larger files)</option></select></div>
   <div class="foot">
     <span id="aSummary"></span>
     <button id="aBuild" class="primary">Build PDF</button>
@@ -277,6 +280,8 @@ function atlasRender() {
   $('aLegOnly').onchange = e => { A.legend.onlyDescribed = e.target.checked; };
   q('.aDesc').forEach(x => x.oninput = e => { A.legend.desc[+e.target.dataset.n] = e.target.value; e.target.classList.toggle('empty', !e.target.value.trim()); legendMsg(); });
   $('aQ').onchange = e => { A.quality = +e.target.value; atlasSummary(); };
+  $('aJq').onchange = e => { A.jpegQ = +e.target.value; atlasSummary(); };
+  $('aNoteSize').onchange = e => { A.noteSize = e.target.value; };
   $('aClose').onclick = $('aX').onclick = () => atlasClose();
   $('aBuild').onclick = buildAtlas;
   $('aBuildPpt').onclick = buildPptx;
@@ -308,7 +313,7 @@ function atlasPlan() {
 }
 function atlasEstimate() {
   const secs_ = atlasPlan(), pages = secs_.reduce((a, s) => a + s.idxs.length, 0);
-  return {sections: secs_.length, pages, mb: pages * 0.14 * Math.pow(atlas.quality / 1600, 1.6)};
+  return {sections: secs_.length, pages, mb: pages * 0.14 * Math.pow(atlas.quality / 1600, 1.6) * ((atlas.jpegQ || 0.9) >= 0.92 ? 1.5 : 1)};
 }
 const fmtMb = mb => mb < 1000 ? mb.toFixed(0) + ' MB' : (mb / 1000).toFixed(1) + ' GB';
 function atlasSummary() {
@@ -464,10 +469,18 @@ window.addEventListener('mouseup', () => { if (voiDrag) { voiDrag = null; refres
 
 // ---------- page rendering ----------
 const ROI_DRAWN = new Set();
-// layout of a note box in output pixels (shared by the PDF raster and the PowerPoint shapes)
-function noteLayout(ctx, n, p, g, sx, sy, W, H) {
-  const v = n.views[p], ref = v.fs ? v : (Object.values(n.views).find(x => x.fs) || {});
-  const fs = (ref.fs || g.cw / 60) * sx, k = fs / 12;
+// printed note text size (pt); the box, padding, border and leader scale with it
+const NOTE_SIZES = {s: {pt: 7, label: 'Small (7 pt)'}, m: {pt: 9, label: 'Medium (9 pt)'}, l: {pt: 11, label: 'Large (11 pt)'}};
+const PT_MM = 25.4 / 72;
+// default output scale: image spanning the full width of an A4 landscape page
+const defPxPerMm = W => W / (PG.W - 2 * PG.M);
+// layout of a note box in output pixels (shared by the PDF raster and the PowerPoint shapes).
+// The text size is fixed in page units (pxPerMm = output pixels per printed mm), so a note looks the
+// same on an axial page and on a tightly cropped sagittal one; only its anchor follows the anatomy.
+function noteLayout(ctx, n, p, g, sx, sy, W, H, pxPerMm) {
+  const v = n.views[p];
+  const pt = (NOTE_SIZES[atlas.noteSize] || NOTE_SIZES.m).pt;
+  const fs = pt * PT_MM * (pxPerMm || defPxPerMm(W)), k = fs / 12;
   const padX = 6 * k, padY = 3 * k, lh = fs * 1.35;
   ctx.font = `${fs}px system-ui, sans-serif`;
   const maxText = 248 * k;
@@ -489,8 +502,8 @@ function noteLayout(ctx, n, p, g, sx, sy, W, H) {
   const mk = noteMarkerGeom(n, p, T, box);
   return {fs, k, padX, padY, lh, lines, bx, by, bw, bh, T, box, mk};
 }
-function drawNoteOnCanvas(ctx, n, p, g, sx, sy, W, H) {
-  const {fs, k, padX, padY, lh, lines, bx, by, bw, bh, T, box} = noteLayout(ctx, n, p, g, sx, sy, W, H);
+function drawNoteOnCanvas(ctx, n, p, g, sx, sy, W, H, pxPerMm) {
+  const {fs, k, padX, padY, lh, lines, bx, by, bw, bh, T, box} = noteLayout(ctx, n, p, g, sx, sy, W, H, pxPerMm);
   drawNoteMarker(ctx, n, p, T, box, k, false);
   ctx.font = `${fs}px system-ui, sans-serif`; ctx.lineWidth = 1.5 * k;
   ctx.fillStyle = 'rgba(10,10,10,.82)'; ctx.fillRect(bx, by, bw, bh);
@@ -506,23 +519,26 @@ function notesOn(s, p, idx) {
 function renderAtlasImage(s, p, idx, W, H, opts) {
   const v = atlas.voi[p], g = geomVoi(p, v);
   const which = s.kind === 'sec' ? s.key : 'pri';
-  const proxy = py.globals.get('plane_rgba')(p, idx, s.ww, s.wl, which); const buf = proxy.toJs(); proxy.destroy();
-  off.width = g.w; off.height = g.h;
-  off.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray(buf.buffer, buf.byteOffset, buf.length), g.w, g.h), 0, 0);
+  // the crop is resampled straight to W x H with cubic interpolation in Python (CT: one cubic step;
+  // registered scans: sampled at sub-slice positions first, so thinner MR slices are kept)
+  const u = which === 'pri' ? 1 : planeUp(p);
+  const proxy = py.globals.get('plane_rgba_out')(p, idx, s.ww, s.wl, which, u, g.x0, g.y0, g.cw, g.ch, W, H);
+  const buf = proxy.toJs(); proxy.destroy();
   const cv = renderAtlasImage.cv || (renderAtlasImage.cv = document.createElement('canvas'));
   cv.width = W; cv.height = H;
   const ctx = cv.getContext('2d');
+  ctx.putImageData(new ImageData(new Uint8ClampedArray(buf.buffer, buf.byteOffset, buf.length), W, H), 0, 0);
   ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
-  ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H);
-  ctx.drawImage(off, g.x0, g.y0, g.cw, g.ch, 0, 0, W, H);
   const sx = W / g.cw, sy = H / g.ch, X = x => (x - g.x0 + .5) * sx, Y = y => (y - g.y0 + .5) * sy;
-  if (pageHasDose(s) && !(opts && opts.noDose)) drawDose(ctx, p, idx, g, sx, sy, W / 760, atlasDoseMode());
+  // line widths and labels in printed size too (same as before on a full-width page)
+  const pxPerMm = (opts && opts.pxPerMm) || defPxPerMm(W), lwS = pxPerMm * (PG.W - 2 * PG.M) / 760;
+  if (pageHasDose(s) && !(opts && opts.noDose)) drawDose(ctx, p, idx, g, sx, sy, lwS, atlasDoseMode());
   ctx.lineJoin = 'round';
   const present = [];
   const gIdx = {...g, idx};
   for (const r of rois) {
     if (!atlas.roiOn[r.number]) continue;
-    ctx.strokeStyle = `rgb(${r.color})`; ctx.lineWidth = Math.max(1, (r.lw ?? lineWidth) * W / 760);
+    ctx.strokeStyle = `rgb(${r.color})`; ctx.lineWidth = Math.max(1, (r.lw ?? lineWidth) * lwS);
     if (p === 'ax') {
       const cs = r.slices[idx]; if (!cs) continue;
       present.push(r);
@@ -542,16 +558,16 @@ function renderAtlasImage(s, p, idx, W, H, opts) {
       ctx.stroke();
     }
   }
-  if (!opts || !opts.vectorNotes) for (const n of notesOn(s, p, idx)) drawNoteOnCanvas(ctx, n, p, g, sx, sy, W, H);
+  if (!opts || !opts.vectorNotes) for (const n of notesOn(s, p, idx)) drawNoteOnCanvas(ctx, n, p, g, sx, sy, W, H, pxPerMm);
   if (opts && opts.noLabels) return {cv, present, g, sx, sy};
   // orientation labels
-  const fs = Math.round(W / 70);
+  const fs = Math.round(pxPerMm * (PG.W - 2 * PG.M) / 70);
   // registration warning on the image itself, so it survives in the PDF and the PowerPoint
   const st = s.kind === 'sec' && secs[s.key];
   const warnTxt = !st ? '' : st.status === 'UNREGISTERED' ? 'NOT REGISTERED: this scan is not aligned to the planning CT'
                 : st.deformable ? 'Rigid part of a deformable registration: alignment is approximate' : '';
   if (warnTxt) {
-    const f2 = Math.round(W / 62);
+    const f2 = Math.round(pxPerMm * (PG.W - 2 * PG.M) / 62);
     ctx.font = `bold ${f2}px system-ui, sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     const tw = ctx.measureText(warnTxt).width;
     ctx.fillStyle = 'rgba(0,0,0,.78)'; ctx.fillRect((W - tw) / 2 - f2 * .6, fs * 1.9, tw + f2 * 1.2, f2 * 1.7);
@@ -566,7 +582,7 @@ function renderAtlasImage(s, p, idx, W, H, opts) {
   return {cv, present, g, sx, sy};
 }
 // JPEG bytes of a canvas; fails (rather than hanging) if the browser cannot encode it
-const canvasJpeg = cv => new Promise((res, rej) => {
+const canvasJpeg = (cv, q = 0.9) => new Promise((res, rej) => {
   let done = false;
   const fail = m => { if (!done) { done = true; rej(new Error(m)); } };
   const tmo = setTimeout(() => fail('Encoding a page image timed out. Try a lower image resolution.'), 60000);
@@ -575,7 +591,7 @@ const canvasJpeg = cv => new Promise((res, rej) => {
       clearTimeout(tmo);
       if (!b) return fail('The browser could not encode a page image (it may be too large). Try a lower image resolution.');
       b.arrayBuffer().then(a => { if (!done) { done = true; res(new Uint8Array(a)); } }, e => fail(String(e)));
-    }, 'image/jpeg', 0.9);
+    }, 'image/jpeg', q);
   } catch (e) { clearTimeout(tmo); fail(String(e)); }
 });
 // ---------- build jobs: one at a time, cancellable, size check first ----------
@@ -823,8 +839,8 @@ async function buildAtlasJob(job) {
       for (let j = 0; j < idxs.length; j++) {
         const idx = idxs[j], here = pageOf[`${s.key}|${p}|${idx}`];
         doc.addPage('a4', land ? 'landscape' : 'portrait'); bg(PW, PH);
-        const {cv, present} = renderAtlasImage(s, p, idx, Wpx, Hpx);
-        doc.addImage(await canvasJpeg(cv), 'JPEG', ix, iy, iw, ih, 'im' + here, 'NONE');
+        const {cv, present} = renderAtlasImage(s, p, idx, Wpx, Hpx, {pxPerMm: Wpx / iw});
+        doc.addImage(await canvasJpeg(cv, A.jpegQ || 0.9), 'JPEG', ix, iy, iw, ih, 'im' + here, 'NONE');
         // header line 1
         doc.setFont(PF, 'bold'); doc.setFontSize(10); doc.setTextColor(...FG);
         doc.text(doc.splitTextToSize(title, PW * 0.45)[0], M, 6.5);
@@ -933,7 +949,7 @@ async function buildPptxJob(job) {
     return w;
   };
   const dataUrl = cv => {
-    const u = cv.toDataURL('image/jpeg', 0.9);
+    const u = cv.toDataURL('image/jpeg', A.jpegQ || 0.9);
     if (!/^data:image\/jpeg;base64,/.test(u) || u.length < 200) throw new Error('The browser could not encode a slide image (it may be too large). Try a lower image resolution.');
     return u.replace(/^data:/, '');
   };
@@ -998,12 +1014,13 @@ async function buildPptxJob(job) {
       for (let j = 0; j < idxs.length; j++) {
         const idx = idxs[j], here = pageOf[`${scan.key}|${p}|${idx}`];
         const s = pptx.addSlide(); s.background = {color: BG};
-        const r = renderAtlasImage(scan, p, idx, Wpx, Hpx, {vectorNotes: true});
+        const pxPerMm = 1 / (in_px * 25.4);
+        const r = renderAtlasImage(scan, p, idx, Wpx, Hpx, {vectorNotes: true, pxPerMm});
         s.addImage({data: dataUrl(r.cv), x: ix, y: iy, w: iw, h: ih});
         // notes as editable shapes
         const ns = notesOn(scan, p, idx);
         for (const n of ns) {
-          const o = noteLayout(mctx, n, p, r.g, r.sx, r.sy, Wpx, Hpx);
+          const o = noteLayout(mctx, n, p, r.g, r.sx, r.sy, Wpx, Hpx, pxPerMm);
           const X = v => ix + v * in_px, Y = v => iy + v * in_px, m = o.mk;
           pptMarker(s, pptx, m, X, Y, in_px, o.k, ACC);
           const pt = o.fs * in_px * 72;
