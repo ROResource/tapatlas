@@ -1420,9 +1420,18 @@ function toNativeF(e) {                 // continuous native-plane coords (pixel
 }
 function setNoteMode(on) {
   noteMode = on ? 'anchor' : null;
-  $('addNote').classList.toggle('on', on);
-  $('addNote').textContent = on ? 'Click the point on the image…' : '+ Add note';
+  noteBtnState();
   $('cv').classList.toggle('placing', on);
+}
+const NOTE_PLUS = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>';
+// the Add note button in the viewer bar, and the prompt shown over the image while a note is being placed
+function noteBtnState() {
+  const b = $('addNote'), h = $('noteHint');
+  b.classList.toggle('on', !!noteMode);
+  b.innerHTML = noteMode ? 'Cancel note' : NOTE_PLUS + ' Add note';
+  h.classList.toggle('on', !!noteMode);
+  h.textContent = noteMode === 'box' ? 'Step 2 of 2: click where the note text should go (Esc cancels)'
+                : noteMode ? 'Step 1 of 2: click the point on the image you want to mark (Esc cancels)' : '';
 }
 function cancelNote() {
   if (pending) { notes = notes.filter(n => n !== pending); pending = null; pruneNoteEls(); }
@@ -1438,7 +1447,7 @@ function noteClick(e) {
     setNoteAnchor(n, p, a);
     n.views[p] = {on: true, box: defaultNoteBox(n, p), mk: {type: 'dot'}};
     pending = n; notes.push(n); noteMode = 'box';
-    $('addNote').textContent = 'Now click where the text box goes…';
+    noteBtnState();
     draw(); return true;
   }
   if (noteMode === 'box') {
@@ -1518,21 +1527,22 @@ function renderNotes(p, g, which, ctx, cssW, cssH, dpr) {
     drawNoteMarker(ctx, n, p, T, {l: l * dpr, t: t * dpr, w: w * dpr, h: h * dpr}, dpr, n === activeNote);
   }
 }
+$('addNote').onclick = () => { if (noteMode) cancelNote(); else setNoteMode(true); };
+$('notesBtn').onclick = e => { e.stopPropagation(); $('notesPop').classList.toggle('open'); };
+document.addEventListener('mousedown', e => { if (!$('notesPop').contains(e.target)) $('notesPop').classList.remove('open'); });
 function renderNotesPanel() {
   const el = $('notesPanel'); if (!el) return;
   if (!meta) { el.innerHTML = ''; return; }
   const p = radio('plane'), g = planeGeom(p), which = curWhich();
   const sorted = [...notes].sort((a, b) => a.scan.localeCompare(b.scan) || a.home.localeCompare(b.home) || noteIdx(a, a.home) - noteIdx(b, b.home));
   const nHere = notes.filter(n => noteShown(n, p, g.idx, which)).length;
-  if ($('cntNotes')) $('cntNotes').textContent = notes.length ? `${notes.length} · ${nHere} here` : '';
-  el.innerHTML = `<button id="addNote" class="primary">+ Add note</button>
-    <small class="nhint">Click the point, then where the text goes. Click a box to edit it and tick the planes it shows on. Click a marker to change it to an arrow, circle/ellipse or free drawing. Esc finishes.</small>
+  if ($('cntNotes')) $('cntNotes').textContent = notes.length ? `(${notes.length}${nHere ? ', ' + nHere + ' here' : ''})` : '';
+  el.innerHTML = `<small class="nhint">${notes.length ? '' : 'No notes yet. Use Add note, click the point on the image, then where the text goes. '}Click a note box to edit it and tick the planes it shows on. Click its marker to change it to an arrow, circle/ellipse or free drawing. Click a row below to jump to it.</small>
     <div class="nl">${sorted.map(n => {
       const planes = ['ax', 'sag', 'cor'].filter(q => n.views[q] && n.views[q].on).map(q => `<a class="njp" data-p="${q}" title="Go to it on ${PLANE_NAME[q]}">${PLANE_SHORT[q]}</a>`).join(' ');
       return `<div class="ni ${noteShown(n, p, g.idx, which) ? 'here' : ''}" data-id="${n.id}"><span class="nm">${esc(scanName(n.scan))} · ${PLANE_NAME[n.home]} ${noteIdx(n, n.home) + 1} · ${planes}</span><span class="nt">${esc((n.text || '(empty)').slice(0, 80))}</span></div>`;
     }).join('')}</div>`;
-  $('addNote').onclick = () => { if (noteMode) cancelNote(); else setNoteMode(true); };
-  if (noteMode) { $('addNote').classList.add('on'); $('addNote').textContent = noteMode === 'anchor' ? 'Click the point on the image…' : 'Now click where the text box goes…'; }
+  $('notesBtn').classList.toggle('has', notes.length > 0);
   el.querySelectorAll('.ni').forEach(d => d.onclick = (e) => { const j = e.target.closest('.njp'); jumpToNote(notes.find(n => n.id === +d.dataset.id), j ? j.dataset.p : undefined); });
 }
 function jumpToNote(n, plane) {
@@ -1946,6 +1956,7 @@ document.addEventListener('keydown', e => {
   if (e.key === 'Escape') { if (freeDraw) { endFreeDraw(); draw(); return; } if (mkMenuFor || activeNote) { closeMkMenu(); activeNote = null; draw(); return; } cancelNote(); return; }
   if (!meta) return;
   const k = e.key.toLowerCase(), ids = ['pri', ...loadedIds()];
+  if (k === 'n' && !e.ctrlKey && !e.metaKey && !e.altKey) { if (noteMode) cancelNote(); else setNoteMode(true); return; }
   if (k === 't' && ids.length > 1) selectImage(ids[(ids.indexOf(current) + 1) % ids.length]);
   if (/^[1-5]$/.test(k) && ids[+k - 1]) selectImage(ids[+k - 1]);
   if (k === 'a' || k === 's' || k === 'c') { setRadio('plane', {a: 'ax', s: 'sag', c: 'cor'}[k]); syncSlider(); draw(); }

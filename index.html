@@ -117,6 +117,37 @@ canvas.cropping{cursor:cell} canvas.placing{cursor:copy} canvas.drawing{cursor:c
 #slice{flex:1;max-width:560px}
 #sl{min-width:70px;color:var(--text);font-variant-numeric:tabular-nums}
 .sbar .keys{margin-left:auto;white-space:nowrap}
+.tabs{display:flex;gap:2px;background:var(--bg);border:1px solid var(--border);border-radius:var(--r-sm);padding:2px;margin-left:var(--s4)}
+.tabs button{background:none;border:0;color:var(--muted);padding:5px 14px;border-radius:4px;white-space:nowrap}
+.tabs button:hover:not(:disabled){background:var(--surface-3);color:var(--text)}
+.tabs button.on{background:var(--surface-3);color:var(--text);box-shadow:inset 0 0 0 1px var(--border-2)}
+.newhere{margin:var(--s4) 0 0;color:var(--muted);font-size:var(--t-sm)} .newhere a{color:var(--accent)}
+.notegrp{gap:var(--s2)} .notegrp>button svg{vertical-align:-2px}
+#notesBtn .cnt{color:var(--muted);font-weight:500;margin-left:2px}
+#notesPop>.menu{width:360px;right:auto;left:0}
+#noteHint{display:none;position:absolute;top:var(--s3);left:50%;transform:translateX(-50%);z-index:20;background:var(--accent);color:var(--accent-ink);font-weight:600;font-size:var(--t-sm);padding:7px 14px;border-radius:999px;box-shadow:0 6px 20px rgba(0,0,0,.5);pointer-events:none;white-space:nowrap}
+#noteHint.on{display:block}
+/* ---------- guide ---------- */
+#guide{display:none;height:100%;overflow:auto;padding:var(--s8) var(--s6) 80px;scroll-behavior:smooth}
+main.showGuide #guide{display:block} main.showGuide #welcome,main.showGuide #work{display:none !important}
+.gd{max-width:860px;margin:0 auto}
+.gd h1{font-size:var(--t-xl);font-weight:600;margin:0 0 var(--s2);letter-spacing:-.01em}
+.gd .lead{color:var(--muted);font-size:var(--t-md);max-width:680px;margin:0 0 var(--s5)}
+.gtoc{display:flex;flex-wrap:wrap;gap:var(--s2);margin-bottom:var(--s8);position:sticky;top:calc(-1 * var(--s8));background:var(--bg);padding:var(--s3) 0;z-index:5;border-bottom:1px solid var(--border)}
+.gtoc a{color:var(--muted);text-decoration:none;font-size:var(--t-sm);padding:4px 10px;border:1px solid var(--border);border-radius:999px}
+.gtoc a:hover{color:var(--text);border-color:var(--border-2);background:var(--surface-3)}
+.gs{display:flex;gap:var(--s5);margin:0 0 var(--s10);scroll-margin-top:70px}
+.gs>div{min-width:0;flex:1}
+.gn{flex:none;width:34px;height:34px;border-radius:50%;background:var(--accent);color:var(--accent-ink);font-weight:700;display:grid;place-items:center;margin-top:2px}
+.gs h2{margin:0 0 var(--s3);font-size:var(--t-lg);font-weight:600}
+.gs p,.gs li{color:#cfd2d7;max-width:700px} .gs li{margin-bottom:var(--s2)}
+.gs ul,.gs ol{padding-left:20px;margin:var(--s2) 0 var(--s3)}
+.gs b{color:var(--text)} .gs .alt{color:var(--muted);font-size:var(--t-sm)}
+.gs .pill{background:var(--accent);color:var(--accent-ink);padding:1px 8px;border-radius:5px;white-space:nowrap}
+.gs figure{margin:var(--s4) 0 var(--s3);background:var(--surface);border:1px solid var(--border);border-radius:var(--r);overflow:hidden}
+.gs figure img{display:block;width:100%;height:auto;background:#000}
+.gs figcaption{padding:var(--s2) var(--s4);font-size:var(--t-xs);color:var(--muted);border-top:1px solid var(--border)}
+@media (max-width:760px){ .gs{gap:var(--s3)} .gn{width:28px;height:28px} }
 .pop{position:relative}
 .pop>.menu{display:none;position:absolute;top:calc(100% + 6px);right:0;z-index:30;background:var(--surface-2);border:1px solid var(--border-2);border-radius:var(--r);padding:var(--s3);width:290px;box-shadow:0 10px 30px rgba(0,0,0,.5)}
 .pop.open>.menu{display:block}
@@ -291,6 +322,7 @@ fieldset.sec label{margin-right:var(--s3)}
 #log{flex:1;margin:0;padding:var(--s3) var(--s4);overflow:auto;font:12px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;color:#8fbf9f;white-space:pre-wrap}
 
 @media (max-width:1400px){ .vbar .lbl{display:none} }
+@media (max-width:1560px){ .brand .bs{display:none} }
 @media (max-width:1320px){ .brand .bs{display:none} .sbar .keys{display:none} }
 @media (max-width:1180px){ .brand .bt{display:none} ol.steps li{font-size:0;padding:4px} ol.steps li::before{font-size:11px} :root{--side-w:330px} #patChip{display:none !important} }
 @media (max-width:760px){ body{overflow:auto} #work{flex-direction:column;height:auto} #side{width:auto;border-left:0;border-top:1px solid var(--border)} #viewport{min-height:60vh} .cards,.how{grid-template-columns:1fr} ol.steps{display:none} }
@@ -303,6 +335,10 @@ fieldset.sec label{margin-right:var(--s3)}
     <div><div class="bt">The Radiotherapy Contour Atlas Generator</div>
       <div class="bs">Turn DICOM CT, structures, registered scans and dose into a linked PDF or PowerPoint atlas. Runs in your browser.</div></div>
   </div>
+  <nav class="tabs" role="tablist" aria-label="Sections">
+    <button role="tab" id="tabApp" class="on" aria-selected="true">Atlas</button>
+    <button role="tab" id="tabGuide" aria-selected="false">How to use</button>
+  </nav>
   <ol class="steps"><li id="step1" class="on">Import</li><li id="step2">Review &amp; annotate</li><li id="step3">Create atlas</li></ol>
   <div class="top-actions">
     <span id="patChip" class="chip pat" style="display:none"></span>
@@ -340,11 +376,110 @@ fieldset.sec label{margin-right:var(--s3)}
         <small id="anonInfo">Removes names, IDs, dates, institution and private tags as files are read, and remaps UIDs consistently. Text burned into the images is not removed.</small>
       </div>
       <div class="engine" id="engineRow"><div class="bar ind" id="engineBar"><i></i></div><span id="engineTxt">Preparing the DICOM engine (first visit downloads ~15 MB)…</span></div>
+      <p class="newhere">New here? <a href="#guide" id="welGuide">Read the step-by-step guide</a> (about 5 minutes).</p>
       <div class="how">
         <div><b>1 · Import</b><span>CT + structures, optional MR/CT with registrations, and dose.</span></div>
         <div><b>2 · Review &amp; annotate</b><span>Rename structures and scans, set dose display, add notes on any plane.</span></div>
         <div><b>3 · Create atlas</b><span>Choose the slices and content, then export a linked PDF or PowerPoint.</span></div>
       </div>
+    </div>
+  </section>
+
+  <section id="guide" aria-label="How to use TapAtlas">
+    <div class="gd">
+      <h1>How to build an atlas</h1>
+      <p class="lead">TapAtlas turns the DICOM files from your planning system into a PDF or PowerPoint atlas where every page links to the next. It all runs inside your browser: nothing is uploaded, and closing the tab clears everything.</p>
+      <nav class="gtoc" aria-label="Steps">
+        <a href="#g1">1 Prepare</a><a href="#g2">2 Import</a><a href="#g3">3 Check</a><a href="#g4">4 Explore</a><a href="#g5">5 Tidy up</a><a href="#g6">6 Add notes</a><a href="#g7">7 Create atlas</a><a href="#g8">8 Use it</a><a href="#g9">Tips</a>
+      </nav>
+
+      <article class="gs" id="g1"><span class="gn">1</span><div>
+        <h2>Prepare your files</h2>
+        <p>Export from your planning system into one folder:</p>
+        <ul>
+          <li><b>Planning CT</b> (required) and its <b>structure set</b> (RTSTRUCT, required).</li>
+          <li><b>MR or other CT scans</b> you want in the atlas, with their <b>registration</b> (REG) file. A scan without a registration is shown but marked as not registered.</li>
+          <li><b>Plan dose</b> (RTDOSE), if you want dose lines or colourwash.</li>
+        </ul>
+        <p>Files must be uncompressed DICOM. Subfolders are fine; TapAtlas sorts out what is what.</p>
+      </div></article>
+
+      <article class="gs" id="g2"><span class="gn">2</span><div>
+        <h2>Import the patient</h2>
+        <p>On the start page choose <b>Import patient folder</b> and select the folder. The first visit downloads the DICOM engine (about 15 MB), so the buttons light up after a few seconds. Keep <b>Anonymise on import</b> ticked unless you need the real identifiers: names, IDs and dates are removed as the files are read.</p>
+        <p>A summary of what was found appears. Check it looks right, then press <b>Load selected</b>.</p>
+        <p class="alt">Prefer to pick files one by one? Use <b>Load files separately</b>: CT and structure set first, then up to four extra scans, each with its registration file.</p>
+      </div></article>
+
+      <article class="gs" id="g3"><span class="gn">3</span><div>
+        <h2>Read the Checks</h2>
+        <p>Open <b>Checks</b> at the top of the right-hand panel. TapAtlas warns about things that would make an atlas misleading, for example a scan that is not registered, uneven or missing slices, or a different patient ID. Fix the source files if a check is red. Amber items are worth knowing about. Press <b>x</b> on any message you have read to dismiss it.</p>
+      </div></article>
+
+      <article class="gs" id="g4"><span class="gn">4</span><div>
+        <h2>Look around</h2>
+        <p>The picture in the middle is the viewer.</p>
+        <ul>
+          <li><b>Scroll</b> to move through slices (down goes head to toe on axial). Or drag the slice bar.</li>
+          <li><b>Axial / Sagittal / Coronal</b> buttons, or keys <kbd>A</kbd> <kbd>S</kbd> <kbd>C</kbd>. Sagittal and coronal are built from the axial slices.</li>
+          <li>Switch between scans with the scan buttons next to the plane buttons, or <kbd>T</kbd>. <b>Window</b> changes the contrast for the scan you are looking at.</li>
+          <li><b>Crop</b> limits the field of view for the viewer and the atlas (body outline, around the structures, or draw a box). <b>Smooth outlines</b> joins structure outlines between slices on sagittal and coronal.</li>
+        </ul>
+      </div></article>
+
+      <article class="gs" id="g5"><span class="gn">5</span><div>
+        <h2>Tidy up structures, scans and dose</h2>
+        <p>The right-hand panel is for what appears on the images.</p>
+        <ul>
+          <li><b>Structures</b>: tick to show or hide, rename, change colour or line thickness. Only ticked structures go into the atlas. Names and colours are what readers will see.</li>
+          <li><b>Scans</b>: give each scan a clear name (for example "T2 MR"). Use <b>Add or change scans</b> to bring in more.</li>
+          <li><b>Dose</b>: choose isolines or colourwash and the levels to show. Dose appears in the atlas as it is set here.</li>
+        </ul>
+      </div></article>
+
+      <article class="gs" id="g6"><span class="gn">6</span><div>
+        <h2>Add notes where they matter</h2>
+        <p>Notes are short comments tied to a spot on the anatomy: "superior limit here", "avoid the vessel".</p>
+        <ol>
+          <li>Go to the slice and plane you want, then press <b class="pill">+ Add note</b> in the toolbar above the image (or <kbd>N</kbd>).</li>
+          <li><b>Click the point</b> on the image you want to mark. A yellow bar over the image tells you which click comes next.</li>
+          <li><b>Click where the text should sit.</b> Type your note straight into the box.</li>
+          <li>Hover or click the note to change it: tick the planes it should also appear on (it follows the same point), or click its marker to switch between a dot, arrow, circle/ellipse or a free drawing.</li>
+        </ol>
+        <p>The <b>Notes</b> button next to Add note lists every note; click one to jump to it. Notes are printed at the same size on every page, whatever the crop, and you can pick Small, Medium or Large when you create the atlas. Press <kbd>Esc</kbd> to cancel while placing a note.</p>
+      </div></article>
+
+      <article class="gs" id="g7"><span class="gn">7</span><div>
+        <h2>Create the atlas</h2>
+        <p>Press <b>Create atlas</b> at the bottom of the side panel. Work down the dialog:</p>
+        <ul>
+          <li><b>Title</b> and your name for the front page.</li>
+          <li><b>Field of view</b>: drag the box on the three thumbnails to set what each plane shows. Slices outside the box are left out.</li>
+          <li><b>Spacing</b>: how many mm between pages in each plane. 3 mm is a good start; smaller means more pages and a bigger file. Slices with notes are always included.</li>
+          <li><b>Scans, structures, dose, notes</b>: tick what goes in. A legend page with a description for each structure is optional.</li>
+          <li><b>Output</b>: image resolution (1200 px is a good default) and optional higher JPEG quality.</li>
+        </ul>
+        <p>The estimated page count and file size update as you change things. Then press <b>Build PDF</b> or <b>Build PowerPoint</b>. You can cancel a build at any time.</p>
+      </div></article>
+
+      <article class="gs" id="g8"><span class="gn">8</span><div>
+        <h2>Use the finished atlas</h2>
+        <p>Every page has buttons at the top to switch scan or plane while staying at the same level, a <b>Contents</b> page, <b>Prev / Next slice</b> and <b>Prev / Next note</b>. In the PDF, structure keys and legends are on the page. In PowerPoint, notes are editable text boxes and the slide notes carry the note text.</p>
+        <p>Use <b>Save session</b> in the top bar to keep your notes, names, colours and atlas settings in a small file (no images). Load the same patient again and use <b>Open session</b> to carry on.</p>
+      </div></article>
+
+      <article class="gs" id="g9"><span class="gn">?</span><div>
+        <h2>Tips and troubleshooting</h2>
+        <ul>
+          <li><b>Nothing happens after choosing a folder</b>: wait for the engine message in the top bar to say Ready (first visit only).</li>
+          <li><b>"Could not be loaded" or compressed files</b>: re-export the images as uncompressed DICOM (Implicit or Explicit VR Little Endian).</li>
+          <li><b>A scan has a blue edge or a red banner</b>: it does not cover that area, or it is not registered to the CT. The atlas shows the same warning on the page.</li>
+          <li><b>Large atlases</b>: increase the spacing, narrow the field of view or lower the resolution. A warning appears before very large builds.</li>
+          <li><b>Privacy</b>: processing happens locally. Text burned into images is not removed by anonymisation, so check before sharing an atlas.</li>
+          <li>The <b>Log</b> button in the top bar shows technical details if something looks wrong.</li>
+        </ul>
+        <p><button class="primary" id="guideStart">Back to the atlas</button></p>
+      </div></article>
     </div>
   </section>
 
@@ -357,6 +492,11 @@ fieldset.sec label{margin-right:var(--s3)}
           <label><input type="radio" name="plane" value="cor">Coronal</label>
         </div>
         <span id="imgSel" class="seg" role="radiogroup" aria-label="Scan"></span>
+        <div class="grp notegrp">
+          <button id="addNote" class="primary" title="Add a note: click the point on the image, then where the text goes (N)"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg> Add note</button>
+          <div class="pop" id="notesPop"><button id="notesBtn" title="List of notes">Notes <span class="cnt" id="cntNotes"></span></button>
+            <div class="menu" id="notesPanel"></div></div>
+        </div>
         <div class="sp"></div>
         <div class="grp" id="ctWL"><span class="lbl">Window</span>
           <select id="wl" title="Window for this scan"></select>
@@ -375,10 +515,10 @@ fieldset.sec label{margin-right:var(--s3)}
         <button class="icon ghost" id="sideBtn" title="Hide or show the side panel"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M15 4v16"/></svg></button>
         <button class="icon ghost" id="fsBtn" title="Full screen (F)"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
       </div>
-      <div id="viewport"><div id="stage"><canvas id="cv"></canvas><div id="notesLayer"></div></div></div>
+      <div id="viewport"><div id="stage"><canvas id="cv"></canvas><div id="notesLayer"></div></div><div id="noteHint" role="status"></div></div>
       <div class="sbar">
         <span>Slice</span><input type="range" id="slice" min="0" max="0" value="0"><span id="sl"></span>
-        <span class="keys"><kbd>Scroll</kbd> slice &nbsp; <kbd>A</kbd><kbd>S</kbd><kbd>C</kbd> plane &nbsp; <kbd>T</kbd> next scan &nbsp; <kbd>F</kbd> full screen</span>
+        <span class="keys"><kbd>Scroll</kbd> slice &nbsp; <kbd>A</kbd><kbd>S</kbd><kbd>C</kbd> plane &nbsp; <kbd>T</kbd> next scan &nbsp; <kbd>N</kbd> add note &nbsp; <kbd>F</kbd> full screen</span>
       </div>
     </div>
     <aside id="side">
@@ -389,7 +529,6 @@ fieldset.sec label{margin-right:var(--s3)}
             <div class="scan-actions"><button id="manageScans">Add or change scans…</button></div></div></div>
         <div class="acc" id="accDose"><button class="acc-h">Dose <span class="cnt" id="cntDose"></span></button><div class="acc-b"><div id="dosePanel"></div></div></div>
         <div class="acc" id="accRois"><button class="acc-h">Structures <span class="cnt" id="cntRois"></span></button><div class="acc-b"><div id="rois"></div></div></div>
-        <div class="acc" id="accNotes"><button class="acc-h">Notes <span class="cnt" id="cntNotes"></span></button><div class="acc-b"><div id="notesPanel"></div></div></div>
       </div>
       <div class="side-foot">
         <button id="atlasBtn" class="primary" disabled>Create atlas →</button>

@@ -220,3 +220,20 @@ async function openSession(file) {
 $('saveSess').onclick = saveSession;
 $('openSess').onclick = () => $('sessFile').click();
 $('sessFile').onchange = e => { const f = e.target.files[0]; e.target.value = ''; if (f) openSession(f); };
+
+// ---------- tabs: Atlas / How to use ----------
+function showTab(name) {
+  const g = name === 'guide';
+  $('app').classList.toggle('showGuide', g);
+  $('tabApp').classList.toggle('on', !g); $('tabApp').setAttribute('aria-selected', String(!g));
+  $('tabGuide').classList.toggle('on', g); $('tabGuide').setAttribute('aria-selected', String(g));
+  if (g) $('guide').scrollTop = 0;
+  else if (meta) setTimeout(() => draw(), 0);        // the viewer was hidden: redraw at its real size
+}
+$('tabApp').onclick = () => showTab('app');
+$('tabGuide').onclick = () => showTab('guide');
+$('guideStart').onclick = () => showTab('app');
+$('welGuide').onclick = e => { e.preventDefault(); showTab('guide'); };
+document.querySelectorAll('.gtoc a').forEach(a => a.onclick = e => {
+  e.preventDefault(); const t = $(a.getAttribute('href').slice(1)); if (t) t.scrollIntoView({behavior: 'smooth', block: 'start'});
+});
