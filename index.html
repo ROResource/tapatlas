@@ -4,12 +4,14 @@
 <meta charset="utf-8">
 <title>TapAtlas · The Radiotherapy Contour Atlas Generator</title>
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<!-- Only this site may be contacted while the app runs: DICOM data cannot be sent anywhere. The web font is the only third-party request. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline' https://api.fontshare.com; font-src 'self' https://cdn.fontshare.com; img-src 'self' data: blob:; connect-src 'self'; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<!-- Only this site may be contacted while the app runs: DICOM data cannot be sent anywhere. Every script, font and engine file is served from this site; there are no third-party requests. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob:; connect-src 'self'; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="description" content="Build navigable PDF and PowerPoint contouring atlases from DICOM CT, structures, registered scans and dose, entirely in the browser.">
-<link rel="preconnect" href="https://api.fontshare.com">
-<link href="https://api.fontshare.com/v2/css?f[]=general-sans@400,500,600,700&display=swap" rel="stylesheet">
 <style>
+@font-face{font-family:'General Sans';src:url('vendor/fonts/GeneralSans-400.woff2') format('woff2');font-weight:400;font-style:normal;font-display:swap}
+@font-face{font-family:'General Sans';src:url('vendor/fonts/GeneralSans-500.woff2') format('woff2');font-weight:500;font-style:normal;font-display:swap}
+@font-face{font-family:'General Sans';src:url('vendor/fonts/GeneralSans-600.woff2') format('woff2');font-weight:600;font-style:normal;font-display:swap}
+@font-face{font-family:'General Sans';src:url('vendor/fonts/GeneralSans-700.woff2') format('woff2');font-weight:700;font-style:normal;font-display:swap}
 :root{
   --bg:#0a0b0d; --surface:#111317; --surface-2:#171a1f; --surface-3:#1e2228; --border:#262b32; --border-2:#333943;
   --text:#e9eaec; --muted:#9aa1ab; --faint:#626973;
@@ -123,6 +125,11 @@ canvas.cropping{cursor:cell} canvas.placing{cursor:copy} canvas.drawing{cursor:c
 .tabs button{background:none;border:0;color:var(--muted);padding:5px 14px;border-radius:4px;white-space:nowrap}
 .tabs button:hover:not(:disabled){background:var(--surface-3);color:var(--text)}
 .tabs button.on{background:var(--surface-3);color:var(--text);box-shadow:inset 0 0 0 1px var(--border-2)}
+.use{margin-top:var(--s4);padding:var(--s3) var(--s4);border-radius:var(--r);border:1px solid rgba(232,168,58,.4);background:rgba(232,168,58,.08);color:#e6d3b0;font-size:var(--t-sm)}
+.use b{color:var(--warn)}
+.meta{margin:var(--s6) 0 0;padding-top:var(--s4);border-top:1px solid var(--border);color:var(--faint);font-size:var(--t-xs);display:flex;flex-wrap:wrap;gap:var(--s1) var(--s3)}
+.meta a{color:var(--muted)} .meta a:hover{color:var(--accent)}
+.gs pre.cite{white-space:pre-wrap;background:var(--surface);border:1px solid var(--border);border-radius:var(--r-sm);padding:var(--s3);font-size:var(--t-xs);color:#cfd2d7;max-width:700px}
 .newhere{margin:var(--s4) 0 0;color:var(--muted);font-size:var(--t-sm)} .newhere a{color:var(--accent)}
 .notegrp{gap:var(--s2)} .notegrp>button svg{vertical-align:-2px}
 #notesBtn .cnt{color:var(--muted);font-weight:500;margin-left:2px}
@@ -142,6 +149,8 @@ main.showGuide #guide{display:block} main.showGuide #welcome,main.showGuide #wor
 .gs>div{min-width:0;flex:1}
 .gn{flex:none;width:34px;height:34px;border-radius:50%;background:var(--accent);color:var(--accent-ink);font-weight:700;display:grid;place-items:center;margin-top:2px}
 .gs h2{margin:0 0 var(--s3);font-size:var(--t-lg);font-weight:600}
+.gs a{color:var(--accent)}
+.gs h3{margin:var(--s5) 0 var(--s2);font-size:var(--t-md);font-weight:600}
 .gs p,.gs li{color:#cfd2d7;max-width:700px} .gs li{margin-bottom:var(--s2)}
 .gs ol.plain>li{margin-bottom:var(--s3)}
 .gs ul,.gs ol{padding-left:20px;margin:var(--s2) 0 var(--s3)}
@@ -382,12 +391,14 @@ fieldset.sec label{margin-right:var(--s3)}
         <small id="anonInfo">Removes names, IDs, dates, institution and private tags as files are read, and remaps UIDs consistently. Text burned into the images is not removed.</small>
       </div>
       <div class="engine" id="engineRow"><div class="bar ind" id="engineBar"><i></i></div><span id="engineTxt">Preparing the DICOM engine (first visit downloads ~15 MB)…</span></div>
+      <p class="use" role="note"><b>For education and reference only.</b> TapAtlas makes teaching and protocol atlases. It is not a medical device and must not be used for treatment planning, contouring of patients for treatment, or any clinical decision. If you use real patient exports, follow your hospital's data-protection and governance rules, and check every atlas for identifiable information before sharing it.</p>
       <p class="newhere">New here? <a href="#guide" id="welGuide">Read the step-by-step guide</a> (about 5 minutes).</p>
       <div class="how">
         <div><b>1 · Import</b><span>CT + structures, optional MR/CT with registrations, and dose.</span></div>
         <div><b>2 · Review &amp; annotate</b><span>Rename structures and scans, set dose display, add notes on any plane.</span></div>
         <div><b>3 · Create atlas</b><span>Choose the slices and content, then export a linked PDF or PowerPoint.</span></div>
       </div>
+      <p class="meta"><span>TapAtlas v1.0.0 (7 December 2026)</span><span>MIT licence</span><a href="https://github.com/ROResource/tapatlas">Source code</a><a href="https://github.com/ROResource/tapatlas/issues">Report a problem</a><a href="#about" id="welAbout">About, privacy and how to cite</a></p>
     </div>
   </section>
 
@@ -396,7 +407,7 @@ fieldset.sec label{margin-right:var(--s3)}
       <h1>How to build an atlas</h1>
       <p class="lead">TapAtlas turns the DICOM files from your planning system into a PDF or PowerPoint atlas where every page links to the next. It all runs inside your browser: nothing is uploaded, and closing the tab clears everything.</p>
       <nav class="gtoc" aria-label="Steps">
-        <a href="#g1">1 Prepare</a><a href="#g2">2 Import</a><a href="#g3">3 Check</a><a href="#g4">4 Explore</a><a href="#g5">5 Tidy up</a><a href="#g6">6 Add notes</a><a href="#g7">7 Create atlas</a><a href="#g8">8 Use it</a><a href="#g9">Tips</a>
+        <a href="#g1">1 Prepare</a><a href="#g2">2 Import</a><a href="#g3">3 Check</a><a href="#g4">4 Explore</a><a href="#g5">5 Tidy up</a><a href="#g6">6 Add notes</a><a href="#g7">7 Create atlas</a><a href="#g8">8 Use it</a><a href="#g9">Tips</a><a href="#about">About</a>
       </nav>
 
       <article class="gs" id="g1"><span class="gn">1</span><div>
@@ -494,6 +505,29 @@ fieldset.sec label{margin-right:var(--s3)}
           <li><b>Privacy</b>: processing happens locally. Text burned into images is not removed by anonymisation, so check before sharing an atlas.</li>
           <li>The <b>Log</b> button in the top bar shows technical details if something looks wrong.</li>
         </ul>
+      </div></article>
+
+      <article class="gs" id="about"><span class="gn">i</span><div>
+        <h2>About TapAtlas</h2>
+        <h3>Intended use</h3>
+        <p>TapAtlas is for <b>education and reference only</b>: trainee teaching, contouring workshops and clinical-trial protocol atlases. It is <b>not a medical device</b> and has not been certified or validated for clinical use. Do not use it, or the atlases it makes, for treatment planning, for contouring patients for treatment, or for any clinical decision. Check every atlas against the source images before it is distributed.</p>
+        <p>The software is provided "as is", without warranty of any kind. The authors accept no liability for any use of it or of atlases made with it.</p>
+        <h3>Privacy and data protection</h3>
+        <ul>
+          <li><b>Nothing is uploaded.</b> DICOM files are read and processed inside your browser. The page's Content-Security-Policy only allows it to contact this site (<code>connect-src 'self'</code>), so image data cannot be sent anywhere else.</li>
+          <li><b>No third-party requests.</b> Every script, font and engine file is served from this site. There are no analytics, cookies or trackers.</li>
+          <li><b>One-off download.</b> The first visit downloads the DICOM engine (Pyodide and pydicom, about 15 MB) from this site. Your browser caches it for later visits.</li>
+          <li><b>Nothing is kept.</b> Closing or reloading the tab clears all images and structures. A saved session file holds only notes, names, colours and atlas settings, not images.</li>
+          <li><b>Anonymise on import</b> removes names, IDs, dates, institution and private tags and remaps UIDs. It does <b>not</b> remove text burned into the image pixels, and structure names or your own notes can still identify a patient. You are responsible for checking every atlas before sharing it.</li>
+          <li>If you load real patient data, you remain the data controller under your organisation's GDPR and governance rules. Use anonymised or consented cases for atlases that will be shared.</li>
+        </ul>
+        <h3>Version and licence</h3>
+        <p>Version 1.0.0, released 7 December 2026. TapAtlas is open source under the <a href="https://github.com/ROResource/tapatlas/blob/main/LICENSE">MIT licence</a>. Bundled libraries keep their own licences (Pyodide MPL-2.0, NumPy BSD-3-Clause, pydicom MIT, D3 ISC, jsPDF MIT, PptxGenJS MIT, Liberation Sans SIL OFL 1.1, General Sans ITF Free Font Licence). See <a href="https://github.com/ROResource/tapatlas/blob/main/vendor/README.md">vendor/README.md</a>.</p>
+        <h3>How to cite</h3>
+        <pre class="cite">Joyce R. TapAtlas: the radiotherapy contour atlas generator. Version 1.0.0. 2026. Available at: https://roresource.github.io/tapatlas/</pre>
+        <p class="alt">Citation details are also in <a href="https://github.com/ROResource/tapatlas/blob/main/CITATION.cff">CITATION.cff</a>; GitHub's "Cite this repository" button uses it.</p>
+        <h3>Problems and feedback</h3>
+        <p>Report bugs or suggest improvements on the <a href="https://github.com/ROResource/tapatlas/issues">GitHub issues page</a>. Please do not attach patient data to an issue.</p>
         <p><button class="primary" id="guideStart">Back to the atlas</button></p>
       </div></article>
     </div>

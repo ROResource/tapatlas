@@ -1,0 +1,24 @@
+cff-version: 1.2.0
+message: "If you use TapAtlas, please cite it as below."
+title: "TapAtlas: the radiotherapy contour atlas generator"
+type: software
+authors:
+  - family-names: Joyce
+    given-names: Ronan
+version: 1.0.0
+date-released: 2026-12-07
+license: MIT
+url: "https://roresource.github.io/tapatlas/"
+repository-code: "https://github.com/ROResource/tapatlas"
+abstract: >-
+  Browser-based tool that builds navigable PDF and PowerPoint radiotherapy
+  contouring atlases from DICOM planning CT, RTSTRUCT, registered MR/CT (REG)
+  and RTDOSE, for trainee education and clinical-trial protocol packs.
+  All processing runs locally in the browser; no data are uploaded.
+keywords:
+  - radiotherapy
+  - radiation oncology
+  - contouring atlas
+  - DICOM
+  - RTSTRUCT
+  - medical education

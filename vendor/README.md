@@ -2,7 +2,7 @@
 
 TapAtlas serves every script it runs from this site, so it keeps working where CDNs are blocked and the
 Content-Security-Policy in `index.html` can stop the page contacting anywhere else (`connect-src 'self'`).
-The only third-party request left is the General Sans web font (styling only).
+There are no third-party requests: the General Sans interface font is self-hosted here too.
 
 | File | Version | Source | Licence |
 |---|---|---|---|
@@ -12,6 +12,7 @@ The only third-party request left is the General Sans web font (styling only).
 | `d3.min.js` | 7.9.2 | npm `d3` | ISC |
 | `jspdf.umd.min.js` | 2.5.2 | npm `jspdf` | MIT |
 | `pptxgen.bundle.js` | 3.12.0 | npm `pptxgenjs` | MIT |
+| `fonts/GeneralSans-{400,500,600,700}.woff2` | Fontshare 2026 | fontshare.com (Indian Type Foundry) | ITF Free Font License (self-hosting permitted, https://www.fontshare.com/licenses/itf-ffl); interface only, not embedded in atlases |
 | `fonts/LiberationSans-*-subset.ttf` | 2.x, subset to Latin, Greek, arrows, maths and shapes | Liberation Sans | SIL OFL 1.1 (`fonts/OFL.txt`) |
 
 To update a library, replace the file here and change the version in this table (and, for pydicom, the

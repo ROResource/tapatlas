@@ -234,6 +234,14 @@ $('tabApp').onclick = () => showTab('app');
 $('tabGuide').onclick = () => showTab('guide');
 $('guideStart').onclick = () => showTab('app');
 $('welGuide').onclick = e => { e.preventDefault(); showTab('guide'); };
+$('welAbout').onclick = e => {
+  e.preventDefault(); showTab('guide');
+  // load the guide images first so the page does not shift under the jump
+  const imgs = [...document.querySelectorAll('#guide img')];
+  imgs.forEach(i => i.loading = 'eager');
+  Promise.all(imgs.map(i => i.complete ? 0 : new Promise(r => { i.onload = i.onerror = r; })))
+    .then(() => $('about').scrollIntoView({block: 'start'}));
+};
 document.querySelectorAll('.gtoc a').forEach(a => a.onclick = e => {
   e.preventDefault(); const t = $(a.getAttribute('href').slice(1)); if (t) t.scrollIntoView({behavior: 'smooth', block: 'start'});
 });

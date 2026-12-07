@@ -2,9 +2,33 @@
 
 Create radiotherapy contour atlases from reference contours: navigable PDF and PowerPoint atlases built from DICOM planning CT + RTSTRUCT, registered MR/CT scans (REG), and RTDOSE/RTPLAN. Designed for clinical-trial protocol packs and trainee education.
 
-Everything runs in the browser (Pyodide + pydicom); no files are uploaded.
-
 **Open the app:** https://roresource.github.io/tapatlas/
+
+Version 1.0.0 (7 December 2026) · [MIT licence](LICENSE) · [How to cite](CITATION.cff) · [Report a problem](https://github.com/ROResource/tapatlas/issues)
+
+## Intended use
+
+TapAtlas is for **education and reference only**. It is **not a medical device**, has not been certified or validated for clinical use, and must not be used for treatment planning, contouring patients for treatment, or any clinical decision. Check every atlas against the source images before distributing it. The software is provided "as is", without warranty (see [LICENSE](LICENSE)).
+
+## Privacy
+
+- Everything runs in the browser (Pyodide + pydicom). No files are uploaded.
+- The Content-Security-Policy restricts the page to its own origin (`connect-src 'self'`), so DICOM data cannot be sent elsewhere.
+- No third-party requests: all scripts, fonts and the DICOM engine (about 15 MB, downloaded once and cached) are served from this site. No analytics, cookies or trackers.
+- Closing the tab clears all data. Saved session files contain notes, names, colours and settings only, never images.
+- **Anonymise on import** (on by default) removes names, IDs, dates, institution and private tags and remaps UIDs. It does **not** remove text burned into image pixels; structure names and notes may also identify a patient. Users remain responsible for data protection under their own organisation's GDPR and governance rules.
+
+Please do not attach patient data to GitHub issues.
+
+## How to cite
+
+Joyce R. TapAtlas: the radiotherapy contour atlas generator. Version 1.0.0. 2026. Available at: https://roresource.github.io/tapatlas/
+
+GitHub's "Cite this repository" button uses [CITATION.cff](CITATION.cff).
+
+## Licence
+
+TapAtlas is released under the [MIT licence](LICENSE). Bundled libraries and fonts in `vendor/` keep their own licences; see [vendor/README.md](vendor/README.md).
 
 *TapAtlas: from the Irish* tapa*, "quick".*
 
