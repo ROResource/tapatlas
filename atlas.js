@@ -24,7 +24,7 @@ function atlasSync() {
       step: {ax: Math.max(1, Math.round(3 / gap)), sag: Math.max(1, Math.round(3 / meta.ps[1])), cor: Math.max(1, Math.round(3 / meta.ps[0]))},
       scans: [], roiOn: {}, notesOn: true,
       legend: {on: false, onlyDescribed: false, desc: {}},
-      quality: 1200, noteSize: 'm', jpegQ: 0.9,
+      quality: 1200, noteSize: 'each', jpegQ: 0.9,
     };
   }
   // scans: primary, extra CT windows, then loaded secondaries (keep existing settings)
@@ -129,6 +129,11 @@ function nativeMm(p) {
 }
 function spacingMm(p) { return (atlas.step[p] || 1) * nativeMm(p); }
 const fmtMm = v => (Math.round(v * 10) / 10).toString();
+// the whole-mm spacing shown in the box: what was typed, or the nearest whole mm to the slice step in use
+function stepMmShown(p) {
+  const t = atlas.stepMm && atlas.stepMm[p];
+  return t && Math.max(1, Math.round(t / nativeMm(p))) === (atlas.step[p] || 1) ? t : Math.max(1, Math.round(spacingMm(p)));
+}
 // same geometry as the viewer's planeGeom, but for an arbitrary VOI
 function geomVoi(p, v) {
   const {n, rows, cols, ps} = meta, gap = Math.abs(meta.sliceGap) || 1;
@@ -170,10 +175,10 @@ function atlasRender() {
   <h4>Area and slices</h4>
   <p class="hint">Each plane has its own box. Choose the plane to edit, then drag inside a box to move it or drag its edges to resize it, on any of the three views.
   Shading shows the full extent of the selected structures. Sagittal and coronal boxes are limited in height so the image fills a landscape A4 page; widen the box to allow more height.</p>
-  <table style="margin-top:6px"><tr><th>Edit</th><th>Plane</th><th title="Distance between the pages. It is rounded to a whole number of slices.">Page spacing (mm)</th><th>Slices</th><th>Pages per scan</th><th></th></tr>
+  <table style="margin-top:6px"><tr><th>Edit</th><th>Plane</th><th title="Distance between the pages in whole mm. It is rounded to the nearest whole number of slices; the spacing actually used is shown alongside.">Page spacing (mm)</th><th>Slices used</th><th>Pages per scan</th><th></th></tr>
   ${APLANES.map(p => `<tr>
     <td><input type="radio" name="voiEdit" value="${p}" ${A.edit === p ? 'checked' : ''}></td><td>${PNAME[p]}</td>
-    <td><input type="number" class="aStep" data-p="${p}" min="${nativeMm(p).toFixed(3)}" max="${(50 * nativeMm(p)).toFixed(1)}" step="${nativeMm(p).toFixed(3)}" value="${fmtMm(spacingMm(p))}"> <small>mm</small></td>
+    <td><input type="number" class="aStep" data-p="${p}" min="1" max="${Math.max(1, Math.floor(50 * nativeMm(p)))}" step="1" value="${stepMmShown(p)}"> <small>mm</small></td>
     <td id="aSp_${p}" title="Every Nth slice"></td><td id="aPg_${p}">${sliceList(p).length}</td><td id="aNs_${p}" style="color:#ffd400"></td></tr>`).join('')}
   </table>
   <button id="aVoiReset">Reset this box to the current crop</button> <button id="aVoiCopy">Copy this box to all planes</button>
@@ -208,8 +213,8 @@ function atlasRender() {
 
   <h4>Notes</h4>
   <label><input type="checkbox" id="aNotes" ${A.notesOn ? 'checked' : ''}> Include notes (${notes.length} in total)</label>
-  <div class="frow"><span class="fl">Note text size</span><select id="aNoteSize">${Object.entries(NOTE_SIZES).map(([k, o]) => `<option value="${k}" ${(A.noteSize || 'm') === k ? 'selected' : ''}>${o.label}</option>`).join('')}</select></div>
-  <p class="hint">Notes are drawn at this printed size on every page, whatever the crop or zoom of the plane they sit on.</p>
+  <div class="frow"><span class="fl">Note text size</span><select id="aNoteSize"><option value="each" ${!NOTE_SIZES[A.noteSize] ? 'selected' : ''}>As set on each note</option>${Object.entries(NOTE_SIZES).map(([k, o]) => `<option value="${k}" ${A.noteSize === k ? 'selected' : ''}>All ${o.label.toLowerCase()}</option>`).join('')}</select></div>
+  <p class="hint">Each note keeps the size chosen for it (Small 7 pt, Medium 9 pt, Large 11 pt), printed the same on every page whatever the crop or zoom. Pick "All …" to make every note one size in this atlas.</p>
 
   <h4>Legend</h4>
   <label><input type="checkbox" id="aLeg" ${A.legend.on ? 'checked' : ''}> Add a legend page describing the structures</label>
@@ -242,8 +247,12 @@ function atlasRender() {
   // spacing is typed in mm and stored as "every Nth slice" (nearest whole number of slices)
   q('.aStep').forEach(x => {
     const p = x.dataset.p;
-    x.oninput = e => { const mm = +e.target.value; if (!(mm > 0)) return; A.step[p] = Math.max(1, Math.min(50, Math.round(mm / nativeMm(p)))); atlasCounts(); };
-    x.onchange = e => { e.target.value = fmtMm(spacingMm(p)); };      // show the spacing actually used
+    x.oninput = e => {
+      const mm = Math.round(+e.target.value); if (!(mm >= 1)) return;
+      A.stepMm = A.stepMm || {}; A.stepMm[p] = mm;
+      A.step[p] = Math.max(1, Math.min(50, Math.round(mm / nativeMm(p)))); atlasCounts();
+    };
+    x.onchange = e => { e.target.value = stepMmShown(p); };      // whole mm only; the slices used are shown alongside
   });
   $('aVoiReset').onclick = () => { A.voi[A.edit] = fitAspect(A.edit, {...(crop || fullCrop())}); refreshThumbImgs(); atlasCounts(); };
   $('aVoiRoi').onchange = e => A.voiRoi = e.target.value;
@@ -305,7 +314,11 @@ function legendMsg() {
   el.textContent = missing ? `Please fill in descriptions: ${missing} of ${inc.length} included structures have none yet (highlighted).` : 'All included structures have a description.';
   el.style.color = missing ? 'var(--warn)' : 'var(--ok)';
 }
-const A_step = p => { const n = atlas.step[p] || 1; return n === 1 ? 'every slice' : `every ${n}${n % 10 === 1 && n !== 11 ? 'st' : n % 10 === 2 && n !== 12 ? 'nd' : n % 10 === 3 && n !== 13 ? 'rd' : 'th'} slice`; };
+const A_step = p => {
+  const n = atlas.step[p] || 1, ord = n === 1 ? 'every slice' : `every ${n}${n % 10 === 1 && n !== 11 ? 'st' : n % 10 === 2 && n !== 12 ? 'nd' : n % 10 === 3 && n !== 13 ? 'rd' : 'th'} slice`;
+  const used = spacingMm(p), typed = stepMmShown(p);
+  return Math.abs(used - typed) < 0.05 ? ord : `${ord} (${fmtMm(used)} mm)`;
+};
 function atlasCounts() {
   APLANES.forEach(p => {
     $('aSp_' + p).textContent = A_step(p); $('aPg_' + p).textContent = sliceList(p).length;
@@ -488,7 +501,7 @@ const defPxPerMm = W => W / (PG.W - 2 * PG.M);
 // same on an axial page and on a tightly cropped sagittal one; only its anchor follows the anatomy.
 function noteLayout(ctx, n, p, g, sx, sy, W, H, pxPerMm) {
   const v = n.views[p];
-  const pt = (NOTE_SIZES[atlas.noteSize] || NOTE_SIZES.m).pt;
+  const pt = (NOTE_SIZES[atlas.noteSize] || NOTE_SIZES[n.size] || NOTE_SIZES.m).pt;
   const fs = pt * PT_MM * (pxPerMm || defPxPerMm(W)), k = fs / 12;
   const padX = 6 * k, padY = 3 * k, lh = fs * 1.35;
   ctx.font = `${fs}px system-ui, sans-serif`;

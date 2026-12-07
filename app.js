@@ -1438,11 +1438,14 @@ function cancelNote() {
   setNoteMode(false); draw(); renderNotesPanel();
 }
 // returns true if the click was consumed by note placement
+// note text size: s / m / l (printed 7 / 9 / 11 pt); new notes use the size picked last
+let lastNoteSize = 'm';
+const NOTE_CSS_PX = {s: 10, m: 12, l: 14.5};
 function noteClick(e) {
   const p = radio('plane');
   if (noteMode === 'anchor') {
     const a = toNativeF(e), g = planeGeom(p);
-    const n = {id: noteSeq++, scan: curWhich(), home: p, pt: {c: 0, r: 0, k: 0}, text: '', views: {}};
+    const n = {id: noteSeq++, scan: curWhich(), home: p, pt: {c: 0, r: 0, k: 0}, text: '', size: lastNoteSize, views: {}};
     if (p === 'ax') n.pt.k = g.idx; else if (p === 'sag') n.pt.c = g.idx + 0.5; else n.pt.r = g.idx + 0.5;
     setNoteAnchor(n, p, a);
     n.views[p] = {on: true, box: defaultNoteBox(n, p), mk: {type: 'dot'}};
@@ -1463,7 +1466,8 @@ function noteEl(n) {
   if (el) return el;
   el = document.createElement('div'); el.className = 'note';
   el.innerHTML = `<div class="ntools">Show on: ${['ax', 'sag', 'cor'].map(p =>
-      `<label><input type="checkbox" data-p="${p}">${PLANE_SHORT[p]}</label>`).join('')}</div>
+      `<label><input type="checkbox" data-p="${p}">${PLANE_SHORT[p]}</label>`).join('')}<span class="nsz" title="Text size">Size: ${[['s', 'S', 'Small'], ['m', 'M', 'Medium'], ['l', 'L', 'Large']].map(([k, t, h]) =>
+      `<button type="button" data-s="${k}" title="${h}">${t}</button>`).join('')}</span></div>
     <div class="txt" spellcheck="true"></div><span class="del" title="Delete note">×</span>`;
   const tx = el.querySelector('.txt');
   try { tx.contentEditable = 'plaintext-only'; } catch (_) { tx.contentEditable = 'true'; }
@@ -1475,6 +1479,16 @@ function noteEl(n) {
   new ResizeObserver(() => { if (!dragNote) draw(); }).observe(el);
   const tools = el.querySelector('.ntools');
   tools.addEventListener('mousedown', e => e.stopPropagation());
+  const setSize = s => {
+    n.size = s; lastNoteSize = s;
+    el.dataset.size = s;
+    tools.querySelectorAll('.nsz button').forEach(b => b.classList.toggle('on', b.dataset.s === s));
+  };
+  setSize(n.size || 'm');
+  tools.querySelectorAll('.nsz button').forEach(b => {
+    b.addEventListener('mousedown', e => e.preventDefault());      // keep the text box focused
+    b.onclick = () => { setSize(b.dataset.s); draw(); };
+  });
   tools.querySelectorAll('input').forEach(cb => cb.onchange = () => {
     if (!setNoteView(n, cb.dataset.p, cb.checked)) cb.checked = true;
     renderNotesPanel(); draw();
@@ -1515,7 +1529,7 @@ function renderNotes(p, g, which, ctx, cssW, cssH, dpr) {
     el.style.pointerEvents = n === pending ? 'none' : '';   // let clicks reach the canvas while placing
     el.style.left = ((v.box.x - g.x0) * kx) + 'px'; el.style.top = ((v.box.y - g.y0) * ky) + 'px';
     // remember the box geometry in image units so the PDF/PPT can reproduce it at any zoom
-    v.bw = el.offsetWidth / kx; v.bh = el.offsetHeight / ky; v.fs = 12 / kx; v.padX = 6 / kx; v.padY = 3 / ky;
+    v.bw = el.offsetWidth / kx; v.bh = el.offsetHeight / ky; v.fs = (NOTE_CSS_PX[n.size] || 12) / kx; v.padX = 6 / kx; v.padY = 3 / ky;
     const an = noteAnchor(n, p), ax = (an.x - g.x0) * kx, ay = (an.y - g.y0) * ky;
     let l = el.offsetLeft, t = el.offsetTop; const w = el.offsetWidth, h = el.offsetHeight;
     const lc = Math.max(0, Math.min(cssW - w, l)), tc = Math.max(0, Math.min(cssH - h, t));   // keep inside the image

@@ -162,7 +162,7 @@ function sessionState() {
     secs: Object.fromEntries(loadedIds().map(id => [id, {label: secs[id].label, ww: secs[id].ww, wl: secs[id].wl, sel: secs[id].sel}])),
     rois: rois.map(r => ({number: r.number, origName: r.origName, name: r.name, color: r.color, visible: r.visible, lw: r.lw})),
     crop, noteSeq, smoothOutlines,
-    notes: notes.filter(n => n !== pending).map(n => ({id: n.id, scan: n.scan, home: n.home, pt: n.pt, text: n.text, views: n.views})),
+    notes: notes.filter(n => n !== pending).map(n => ({id: n.id, scan: n.scan, home: n.home, pt: n.pt, text: n.text, size: n.size || 'm', views: n.views})),
     dose: doseReady() ? {ref: dose.ref, units: dose.units, mode: dose.mode, alpha: dose.alpha, wash: dose.wash, iso: dose.iso} : null,
     atlas: atlas ? JSON.parse(JSON.stringify(atlas)) : null,
   };

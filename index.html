@@ -247,6 +247,11 @@ main.showGuide #guide{display:block} main.showGuide #welcome,main.showGuide #wor
 .note .ntools{position:absolute;bottom:100%;left:-1.5px;display:none;gap:6px;align-items:center;background:#ffd400;color:#111;font:11px system-ui;padding:1px 6px;border-radius:4px 4px 0 0;white-space:nowrap;cursor:default}
 .note .ntools label{margin:0;cursor:pointer} .note .ntools input{margin:0 2px 0 0;vertical-align:-2px}
 .note:hover .ntools,.note.editing .ntools{display:flex}
+.note[data-size=s] .txt{font-size:10px} .note[data-size=l] .txt{font-size:14.5px}
+.note[data-size=s]{max-width:220px} .note[data-size=l]{max-width:310px}
+.note .nsz{display:inline-flex;align-items:center;gap:2px;margin-left:4px;padding-left:6px;border-left:1px solid rgba(0,0,0,.25)}
+.note .nsz button{font:600 10px/1 system-ui;color:#111;background:transparent;border:1px solid rgba(0,0,0,.35);border-radius:3px;padding:1px 4px;cursor:pointer;min-width:0}
+.note .nsz button.on{background:#111;color:#ffd400;border-color:#111}
 #mkMenu{position:absolute;z-index:20;background:var(--surface-2);border:1px solid #ffd400;border-radius:6px;font:12px/1.4 var(--font);color:var(--text);min-width:160px;line-height:normal;box-shadow:0 6px 18px rgba(0,0,0,.6);overflow:hidden}
 #mkMenu .mh{padding:4px 10px;color:#111;background:#ffd400;font-weight:600}
 #mkMenu .mi{padding:6px 12px;cursor:pointer} #mkMenu .mi:hover{background:var(--surface-3)} #mkMenu .mi.on{color:#ffd400}
@@ -467,7 +472,7 @@ fieldset.sec label{margin-right:var(--s3)}
           <li>Hover or click the note to change it: tick the planes it should also appear on (it follows the same point), or click its marker to switch between a dot, arrow, circle/ellipse or a free drawing.</li>
         </ol>
         <figure><img src="guide/g6-place.png" alt="The viewer toolbar and image while placing a note, with the yellow step 2 prompt" loading="lazy"><figcaption>While you place a note, the button changes to Cancel note and a yellow bar tells you which click comes next.</figcaption></figure>
-        <p>The <b>Notes</b> button next to Add note lists every note; click one to jump to it. Notes are printed at the same size on every page, whatever the crop, and you can pick Small, Medium or Large when you create the atlas. Press <kbd>Esc</kbd> to cancel while placing a note.</p>
+        <p>The <b>Notes</b> button next to Add note lists every note; click one to jump to it. Each note has a <b>Size</b> (S, M or L) in the yellow bar above it while you type or hover; new notes use the size you picked last. Notes print at the same size on every page, whatever the crop, and Create atlas can make them all one size if you prefer. Press <kbd>Esc</kbd> to cancel while placing a note.</p>
         <figure><img src="guide/g6-note.png" alt="An axial atlas page with a note labelled Split Contour at S1/S2 Interface and a dot marker on the sacrum" loading="lazy"><figcaption>A finished note on an axial page of an atlas. The same note was ticked to appear on the sagittal pages as well.</figcaption></figure>
       </div></article>
 
@@ -476,7 +481,7 @@ fieldset.sec label{margin-right:var(--s3)}
         <p>Press <b>Create atlas</b> at the bottom of the side panel. The dialog is numbered; work down it:</p>
         <ol class="plain">
           <li><b>Title</b>: the atlas title and, optionally, your name for the front page.</li>
-          <li><b>Area and slices</b>: pick a plane, then drag its box on any of the three thumbnails to set what is shown. Use <b>Fit box to a structure</b> to frame a target quickly. For each plane, <b>Page spacing (mm)</b> sets the distance between pages, rounded to a whole number of slices (the slice step is shown next to it). Around 3 to 9 mm is a good start for axial; smaller means more pages and a bigger file. Slices with notes are always included.</li>
+          <li><b>Area and slices</b>: pick a plane, then drag its box on any of the three thumbnails to set what is shown. Use <b>Fit box to a structure</b> to frame a target quickly. For each plane, <b>Page spacing (mm)</b> sets the distance between pages in whole millimetres. It is rounded to the nearest whole number of slices, and the slice step is shown next to it (with the spacing actually used, if rounding changed it). Around 3 to 9 mm is a good start for axial; smaller means more pages and a bigger file. Slices with notes are always included.</li>
           <li><b>Scans</b>: tick the scans to include, rename them, set their window, choose which planes each appears in, and whether dose is drawn. You can also add the CT in another window or a separate CT with dose.</li>
           <li><b>Structures</b>: tick the structures that go in. <b>Match viewer</b> copies what you have showing now.</li>
           <li><b>Notes</b>: include them or not, and choose Small, Medium or Large text.</li>
