@@ -24,7 +24,7 @@ Please do not attach patient data to GitHub issues.
 
 ## How to cite
 
-Joyce R. TapAtlas: the radiotherapy contour atlas generator. Version 1.1.0. Zenodo; 2026. doi:10.5281/zenodo.24943045
+Joyce R. TapAtlas: the radiotherapy contour atlas generator. Version 1.1.0. Zenodo; 2026. doi:10.5281/zenodo.24944286
 
 To refer to TapAtlas in general rather than a specific version, use the concept DOI [10.5281/zenodo.24943045](https://doi.org/10.5281/zenodo.24943045), which always resolves to the latest release.
 
