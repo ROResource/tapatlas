@@ -1,5 +1,7 @@
 # TapAtlas · The Radiotherapy Contour Atlas Generator
 
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.24943045.svg)](https://doi.org/10.5281/zenodo.24943045)
+
 Create radiotherapy contour atlases from reference contours: navigable PDF and PowerPoint atlases built from DICOM planning CT + RTSTRUCT, registered MR/CT scans (REG), and RTDOSE/RTPLAN. Designed for clinical-trial protocol packs and trainee education.
 
 **Open the app:** https://roresource.github.io/tapatlas/
@@ -22,7 +24,9 @@ Please do not attach patient data to GitHub issues.
 
 ## How to cite
 
-Joyce R. TapAtlas: the radiotherapy contour atlas generator. Version 1.0.0. 2026. Available at: https://roresource.github.io/tapatlas/
+Joyce R. TapAtlas: the radiotherapy contour atlas generator. Version 1.0.0. Zenodo; 2026. doi:10.5281/zenodo.24943046
+
+To refer to TapAtlas in general rather than a specific version, use the concept DOI [10.5281/zenodo.24943045](https://doi.org/10.5281/zenodo.24943045), which always resolves to the latest release.
 
 GitHub's "Cite this repository" button uses [CITATION.cff](CITATION.cff).
 

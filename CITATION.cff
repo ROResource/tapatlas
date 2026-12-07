@@ -8,6 +8,14 @@ authors:
 version: 1.0.0
 date-released: 2026-12-07
 license: MIT
+doi: 10.5281/zenodo.24943046
+identifiers:
+  - type: doi
+    value: 10.5281/zenodo.24943045
+    description: "Concept DOI: all versions, resolves to the latest"
+  - type: doi
+    value: 10.5281/zenodo.24943046
+    description: "Version 1.0.0"
 url: "https://roresource.github.io/tapatlas/"
 repository-code: "https://github.com/ROResource/tapatlas"
 abstract: >-
