@@ -6,7 +6,7 @@ Create radiotherapy contour atlases from reference contours: navigable PDF and P
 
 **Open the app:** https://roresource.github.io/tapatlas/
 
-Version 1.0.0 (7 December 2026) · [MIT licence](LICENSE) · [How to cite](CITATION.cff) · [Report a problem](https://github.com/ROResource/tapatlas/issues)
+Version 1.1.0 (7 December 2026) · [MIT licence](LICENSE) · [How to cite](CITATION.cff) · [Report a problem](https://github.com/ROResource/tapatlas/issues)
 
 ## Intended use
 
@@ -24,7 +24,7 @@ Please do not attach patient data to GitHub issues.
 
 ## How to cite
 
-Joyce R. TapAtlas: the radiotherapy contour atlas generator. Version 1.0.0. Zenodo; 2026. doi:10.5281/zenodo.24943046
+Joyce R. TapAtlas: the radiotherapy contour atlas generator. Version 1.1.0. Zenodo; 2026. doi:10.5281/zenodo.24943045
 
 To refer to TapAtlas in general rather than a specific version, use the concept DOI [10.5281/zenodo.24943045](https://doi.org/10.5281/zenodo.24943045), which always resolves to the latest release.
 

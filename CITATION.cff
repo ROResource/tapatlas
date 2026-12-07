@@ -5,10 +5,10 @@ type: software
 authors:
   - family-names: Joyce
     given-names: Ronan
-version: 1.0.0
+version: 1.1.0
 date-released: 2026-12-07
 license: MIT
-doi: 10.5281/zenodo.24943046
+doi: 10.5281/zenodo.24943045
 identifiers:
   - type: doi
     value: 10.5281/zenodo.24943045
